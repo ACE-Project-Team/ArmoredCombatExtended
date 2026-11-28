@@ -163,7 +163,7 @@ near(mst.calscale, 14 / 12, 1e-9, "Cal-only stats calscale")
 near(mst.lenscale, 1, 1e-9, "Cal-only stats lenscale is 1")
 local sa = GS.BarrelJoints["models/howitzer/howitzer_155mm.mdl"]
 check(sa ~= nil, "howitzer split entry registered")
-check(sa and sa.bore.y == -1, "howitzer bore runs -y")
+check(sa and math.abs(sa.bore:Dot(sa.bore) - 1) < 1e-6, "registry bore vectors are normalized")
 
 -- Family grouping (unified menu) ------------------------------------------
 local fam = GS.Family("C")

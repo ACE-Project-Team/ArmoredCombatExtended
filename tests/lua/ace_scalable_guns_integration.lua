@@ -201,26 +201,31 @@ check(GS.Limits("120mmC") ~= nil, "Limits works on legacy id")
 local lmcal = (GS.Normalize("120mmC", nil, nil))
 check(lmcal ~= nil, "Normalize works on legacy id")
 
--- 16. migration suffix fallback: non-ACE ids resolve into envelopes
-local mdef, mcal = GS.ResolveSpec("40mmC")
-check(mdef and mdef.id == "C", "40mmC migration resolves to cannon")
-check(close(mcal, 40, 0.001), "40mmC migration caliber preserved")
-local rdef, rcal = GS.ResolveSpec("127mmRAC")
-check(rdef and rdef.id == "RAC", "127mmRAC migration resolves to rotary")
-check(close(rcal, 127, 0.001), "127mmRAC authored caliber surfaces pre-clamp")
-local ncal127 = (GS.Normalize("127mmRAC", rcal, nil))
-check(close(ncal127, 30, 0.001), "127mmRAC clamps to RAC envelope max 30mm")
-local sdef, slen = select(1, GS.ResolveSpec("90mmSC"))
-if sdef then slen = select(3, GS.ResolveSpec("90mmSC")) end
-check(sdef and sdef.id == "C", "90mmSC migration folds to cannon")
-check(close(slen, 20, 0.001), "90mmSC migration gets shortcannon length L20")
-local sbdef = GS.ResolveSpec("120mmSB")
-check(sbdef and sbdef.id == "SBC", "ACF-3 smoothbore SB suffix maps to ACE SBC")
--- exact ACE legacy aliases still win over the migration fallback
-local llen = select(3, GS.ResolveSpec("120mmC"))
-check(llen == 45, "ACE legacy 120mmC keeps authored L45 (not migration default)")
+-- migration suffix fallback: non-ACE ids resolve into envelopes
+local function expectResolve(id, cls, calMM, len)
+	local def, c, l = GS.ResolveSpec(id)
+	check(def and def.id == cls, id .. " resolves to " .. cls)
+	if calMM then check(close(c, calMM, 0.001), id .. " caliber " .. calMM .. "mm (got " .. tostring(c) .. ")") end
+	if len then check(close(l, len, 0.001), id .. " length L" .. len .. " (got " .. tostring(l) .. ")") end
+end
+
+local migrations = {
+	-- id            class   calMM   len
+	{ "40mmC",      "C",    40,     nil },  -- caliber preserved
+	{ "127mmRAC",   "RAC",  127,    nil },  -- authored caliber surfaces pre-clamp
+	{ "90mmSC",     "C",    nil,    20 },   -- folds to cannon at shortcannon length
+	{ "120mmSB",    "SBC",  nil,    nil },  -- ACF-3 smoothbore SB suffix maps to ACE SBC
+	{ "120mmC",     "C",    nil,    45 },   -- exact ACE legacy aliases win over migration: authored L45, not migration default
+}
+for _, m in ipairs(migrations) do
+	expectResolve(m[1], m[2], m[3], m[4])
+end
+
+check(close((GS.Normalize("127mmRAC", 127, nil)), 30, 0.001), "127mmRAC clamps to RAC envelope max 30mm")
+
 -- garbage ids still fail closed
-check(GS.ResolveSpec("not_a_gun") == nil, "garbage id does not resolve")
-check(GS.ResolveSpec("120mmXX") == nil, "unknown suffix does not resolve")
+for _, id in ipairs({ "not_a_gun", "120mmXX" }) do
+	check(GS.ResolveSpec(id) == nil, id .. " does not resolve")
+end
 
 print(string.format("ace_scalable_guns_integration: %d passed, %d failed", passed, failed))

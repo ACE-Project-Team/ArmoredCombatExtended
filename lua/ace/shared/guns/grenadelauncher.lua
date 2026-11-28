@@ -12,7 +12,7 @@ ACE.DefineGunClass("GL", {
 	name = "Grenade Launcher",
 	desc = ACE.Translation.GunClasses[6],
 	muzzleflash = "MO",
-	rofmod = 1, -- cyclic-rate multiplier at the class pivot caliber
+	rofmod = 1, -- flat reload-time multiplier at any caliber; >1 slower, <1 faster
 	year = 1970,
 	sound = "ace_weapons/multi_sound/12_7mm_multi.mp3",
 	nolights	= true, -- no muzzle-flash light entity: grenade launchers flash small and the dynamic light spam is not worth it

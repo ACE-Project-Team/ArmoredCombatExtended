@@ -12,7 +12,7 @@ ACE.DefineGunClass("HW", {
 	name = "Howitzer",
 	desc = ACE.Translation.GunClasses[8],
 	muzzleflash = "C",
-	rofmod = 1.5, -- cyclic-rate multiplier at the class pivot caliber
+	rofmod = 1.5, -- flat reload-time multiplier at any caliber; >1 slower, <1 faster
 	maxrof = 20, -- maximum rounds per minute
 	year = 1900,
 	sound = "ace_weapons/multi_sound/howitzer_multi.mp3",

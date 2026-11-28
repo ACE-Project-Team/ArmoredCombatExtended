@@ -12,7 +12,7 @@ ACE.DefineGunClass("SA", {
 	name = "Semiautomatic Cannon",
 	desc = ACE.Translation.GunClasses[12],
 	muzzleflash = "AC",
-	rofmod = 0.5, -- cyclic-rate multiplier at the class pivot caliber
+	rofmod = 0.5, -- flat reload-time multiplier at any caliber; >1 slower, <1 faster
 	defrofmod = { base = 0.4, exp = 0.3 }, -- per-gun cyclic modifier at base caliber, inverse-scaled with caliber; exponent fitted to the retired ladder
 	year = 1935,
 	sound = "ace_weapons/multi_sound/20mm_multi.mp3",

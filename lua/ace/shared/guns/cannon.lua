@@ -12,7 +12,7 @@ ACE.DefineGunClass("C", {
 	name = "Cannon",
 	desc = ACE.Translation.GunClasses[4],
 	muzzleflash = "C",
-	rofmod = 1.5, -- cyclic-rate multiplier at the class pivot caliber
+	rofmod = 1.5, -- flat reload-time multiplier at any caliber; >1 slower, <1 faster
 	maxrof = 19, -- maximum rounds per minute
 	sound = "ace_weapons/multi_sound/100mm_multi.mp3",
 

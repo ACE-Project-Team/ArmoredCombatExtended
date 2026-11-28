@@ -17,7 +17,7 @@ ACE.DefineGunClass("BAL", {
 		-- keeps "C" even at small calibers because a breech autoloader is always
 		-- a heavy tank gun — scale the caliber down and the effect scales with
 		-- the gun caliber automatically.
-	rofmod = 1.2, -- cyclic-rate multiplier at the class pivot caliber
+	rofmod = 1.2, -- flat reload-time multiplier at any caliber; >1 slower, <1 faster
 	sound = "ace_weapons/multi_sound/120mm_multi.mp3",
 	autosound = "acf_extra/tankfx/reload.wav",
 	noloader = true,

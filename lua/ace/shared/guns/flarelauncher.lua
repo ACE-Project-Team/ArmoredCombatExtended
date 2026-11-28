@@ -12,7 +12,7 @@ ACE.DefineGunClass("FGL", {
 	name = "Flare Launcher",
 	desc = ACE.Translation.GunClasses[5],
 	muzzleflash = "MO",
-	rofmod = 0.6, -- cyclic-rate multiplier at the class pivot caliber
+	rofmod = 0.6, -- flat reload-time multiplier at any caliber; >1 slower, <1 faster
 	year = 1970,
 	sound = "acf_new/weapons/skyfire/close/close (1).wav",
 

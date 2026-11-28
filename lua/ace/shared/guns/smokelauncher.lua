@@ -12,7 +12,7 @@ ACE.DefineGunClass("SL", {
 	name		= "Smoke Launcher",
 	desc		= ACE.Translation.GunClasses[14],
 	muzzleflash = "MO",
-	rofmod		= 50, -- cyclic-rate multiplier at the class pivot caliber
+	rofmod		= 50, -- flat reload-time multiplier at any caliber; >1 slower, <1 faster
 	year		= 1941,
 	sound		= "ace_weapons/multi_sound/smoke_multi.mp3",
 	nolights	= true,

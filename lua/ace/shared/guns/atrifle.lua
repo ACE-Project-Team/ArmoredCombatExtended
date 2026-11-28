@@ -12,7 +12,7 @@ ACE.DefineGunClass("ATR", {
 	name = "Anti-Tank Rifle",
 	desc = ACE.Translation.GunClasses[1],
 	muzzleflash = "MG",
-	rofmod = 10, -- cyclic-rate multiplier at the class pivot caliber
+	rofmod = 10, -- flat reload-time multiplier at any caliber; >1 slower, <1 faster
 	year = 1917,
 	sound = "ace_weapons/multi_sound/7_62mm_multi.mp3",
 

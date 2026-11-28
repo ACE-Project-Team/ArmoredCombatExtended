@@ -11,7 +11,7 @@ ACE.DefineGunClass("AL", {
 	spread = 0.12,
 	desc = ACE.Translation.GunClasses[3],
 	muzzleflash = "C",
-	rofmod = 0.64, -- cyclic-rate multiplier at the class pivot caliber
+	rofmod = 0.64, -- flat reload-time multiplier at any caliber; >1 slower, <1 faster
 	year = 1946,
 	sound = "ace_weapons/multi_sound/100mm_multi.mp3",
 	autosound = "acf_extra/tankfx/reload.wav",

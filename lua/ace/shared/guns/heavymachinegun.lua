@@ -12,7 +12,7 @@ ACE.DefineGunClass("HMG", {
 	name = "Heavy Machinegun",
 	desc = ACE.Translation.GunClasses[7],
 	muzzleflash = "MG",
-	rofmod = 0.16, -- cyclic-rate multiplier at the class pivot caliber
+	rofmod = 0.16, -- flat reload-time multiplier at any caliber; >1 slower, <1 faster
 	defrofmod = { base = 0.4, exp = 0.35 }, -- per-gun cyclic modifier at base caliber, inverse-scaled with caliber; exponent fitted to the retired ladder
 	year = 1935,
 	sound = "ace_weapons/multi_sound/30mm_hmg_multi.mp3",

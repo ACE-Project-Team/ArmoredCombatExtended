@@ -1187,13 +1187,18 @@ function ACE.GetGunConfiguredRps(ent, rofLimit, bdata, crate)
 		roundVolume = 0
 	end
 
-	local fireRateModifier = (tonumber(ent.RoFmod) or 1) * (tonumber(ent.PGRoFmod) or 1)
+	-- Mirror of the gun entity's reload calibration; the points model evaluates
+	-- hypothetical ammo configs here, so both copies must agree (dedup is post-merge).
+	local reloadVolumeScale = 500
+	local reloadVolumeExponent = 0.60
+
+	local fireRateModifier = (tonumber(ent.ClassRofMul) or 1) * (tonumber(ent.SpecRofMul) or 1)
 
 	if ACE.IsEnt(crate) and crate.RoFMul then
 		fireRateModifier = fireRateModifier * (crate.RoFMul + 1)
 	end
 
-	local defaultReloadTime = ((math.max(roundVolume, minRoundVolume) / 500) ^ 0.60) * fireRateModifier
+	local defaultReloadTime = ((math.max(roundVolume, minRoundVolume) / reloadVolumeScale) ^ reloadVolumeExponent) * fireRateModifier
 	local lowestReloadTime = defaultReloadTime
 	local maxRof = tonumber(ent.maxrof) or 0
 	rofLimit = tonumber(rofLimit) or 0

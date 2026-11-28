@@ -12,7 +12,7 @@ ACE.DefineGunClass("SBC", {
 	name = "Smooth-Bore Cannon",
 	desc = ACE.Translation.GunClasses[15],
 	muzzleflash = "C",
-	rofmod = 1.7, -- cyclic-rate multiplier at the class pivot caliber
+	rofmod = 1.7, -- flat reload-time multiplier at any caliber; >1 slower, <1 faster
 	maxrof = 20, -- maximum rounds per minute
 	sound = "ace_weapons/multi_sound/120mm_multi.mp3",
 	year = 1960,

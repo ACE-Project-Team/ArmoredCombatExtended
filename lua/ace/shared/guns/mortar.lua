@@ -12,7 +12,7 @@ ACE.DefineGunClass("MO", {
 	name = "Mortar",
 	desc = ACE.Translation.GunClasses[10],
 	muzzleflash = "MO",
-	rofmod = 2, -- cyclic-rate multiplier at the class pivot caliber
+	rofmod = 2, -- flat reload-time multiplier at any caliber; >1 slower, <1 faster
 	maxrof = 35, -- maximum rounds per minute
 	year = 1915,
 	sound = "ace_weapons/multi_sound/40mm_multi.mp3",

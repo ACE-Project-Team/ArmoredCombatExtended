@@ -22,6 +22,13 @@ local function AttemptFirstLoad(Gun, Crate)
 	Gun:LoadAmmo(false, true)
 end
 
+-- Reload-time calibration constants. The scale divisor and exponent are inherited
+-- from the retired ladder's balance: sub-linear volume scaling keeps big guns viable
+-- (4x shell volume ~ 2.3x reload, not 4x). The floor blocks degenerate zero multipliers.
+local ReloadVolumeScale = 500
+local ReloadVolumeExponent = 0.60
+local MinRofMul = 0.01
+
 -- Compute the next-shot reload time without mutating ammo, stamina, or the active
 -- reload timer. Link changes and ROFLimit use this same calculation as LoadAmmo so
 -- the visible Fire Rate cannot lag behind the configured weapon state.
@@ -34,8 +41,8 @@ local function GetGunReloadTime(Gun, BulletData, RoFMul)
 		MaxRof = MaxRof ~= 0 and math.min(Gun.maxrof, MaxRof) or Gun.maxrof
 	end
 
-	local FireRateModifier = Gun.RoFmod * Gun.PGRoFmod * ((RoFMul or 0) + 1)
-	local DefaultReloadTime = ((math.max(BulletData.RoundVolume, Gun.MinLengthBonus / Adj) / 500) ^ 0.60)
+	local FireRateModifier = Gun.ClassRofMul * Gun.SpecRofMul * ((RoFMul or 0) + 1)
+	local DefaultReloadTime = ((math.max(BulletData.RoundVolume, Gun.MinLengthBonus / Adj) / ReloadVolumeScale) ^ ReloadVolumeExponent)
 		* FireRateModifier
 	local LowestReloadTime = MaxRof > 0 and 60 / MaxRof or DefaultReloadTime
 	local Loader = Gun:ChooseLoader()
@@ -339,7 +346,7 @@ do
 			Gun:SetColor(Color(ClassData.color[1],ClassData.color[2],ClassData.color[3], 255))
 		end
 
-		Gun.PGRoFmod	= math.max( 0.01, Stats.rofmod or Lookup.rofmod or 1 ) --per gun rof
+		Gun.SpecRofMul	= math.max( MinRofMul, Stats.rofmod or Lookup.rofmod or 1 )
 		Gun.maxrof = Stats.maxrof or Lookup.maxrof
 		Gun.CurrentShot = 0
 		Gun.MagSize	= 1
@@ -369,7 +376,7 @@ do
 		Gun.MinLengthBonus    = 0.5 * 3.1416 * (Gun.Caliber / 2) ^ 2 * Stats.chamberLen
 
 		Gun.Muzzleflash       = Lookup.muzzleflash or ClassData.muzzleflash
-		Gun.RoFmod            = ClassData.rofmod
+		Gun.ClassRofMul       = ClassData.rofmod
 		Gun.RateOfFire        = 1 --updated when gun is linked to ammo
 		Gun.Sound             = Lookup.sound or ClassData.sound
 		Gun.DefaultSound      = Gun.Sound
@@ -592,7 +599,7 @@ function ENT:Update( ArgTable )
 
 	self.noloaders       = ClassData.noloader or nil
 	self.Inaccuracy      = ClassData.spread
-	self.PGRoFmod        = math.max( 0.01, Stats.rofmod or Lookup.rofmod or 1 )
+	self.SpecRofMul      = math.max( MinRofMul, Stats.rofmod or Lookup.rofmod or 1 )
 	self.maxrof          = Stats.maxrof or Lookup.maxrof
 
 	self.MagSize         = 1
@@ -613,7 +620,7 @@ function ENT:Update( ArgTable )
 
 	self.MinLengthBonus  = 0.5 * 3.1416 * ( self.Caliber / 2 ) ^ 2 * Stats.chamberLen
 	self.Muzzleflash     = Lookup.muzzleflash or ClassData.muzzleflash
-	self.RoFmod          = ClassData.rofmod
+	self.ClassRofMul     = ClassData.rofmod
 	self.Sound           = Lookup.sound or ClassData.sound
 	self.DefaultSound    = self.Sound
 	self.SoundPitch      = 100

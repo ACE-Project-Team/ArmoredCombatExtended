@@ -12,7 +12,7 @@ ACE.DefineGunClass("FGL", {
 	name = "Flare Launcher",
 	desc = ACE.Translation.GunClasses[5],
 	muzzleflash = "MO",
-	rofmod = 0.6,
+	rofmod = 0.6, -- cyclic-rate multiplier at the class pivot caliber
 	year = 1970,
 	sound = "acf_new/weapons/skyfire/close/close (1).wav",
 
@@ -20,13 +20,6 @@ ACE.DefineGunClass("FGL", {
 	magsize = 30, -- rounds at base caliber; scales inverse-sqrt with caliber
 	magreload = 30, -- seconds at base caliber; scales with caliber^0.7
 
-		-- Scaling envelope: the caliber/length slider ranges in the spawn menu.
-	-- caliber is in cm; length is in L/d (calibers — barrel length as a
-	-- multiple of bore diameter, so L/45 on a 120mm gun is a 5.4m tube);
-	-- mass in kg at the pivot spec. tubefrac is the fraction of mass in the
-	-- barrel tube (tube mass scales with bore area x length, everything else
-	-- with volume); massoverhead is the fixed mechanism floor that never
-	-- scales. The full mass law is documented in sh_ace_gunpack.lua.
 	model        = "models/missiles/blackjellypod.mdl",
 	caliber      = { base = 4, min = 4, max = 7.5 }, -- cm. Scaling example: at
 		-- the 7.5cm maximum the caliber scale is 7.5/4 = 1.875, so mass grows by

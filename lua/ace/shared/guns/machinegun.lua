@@ -12,19 +12,12 @@ ACE.DefineGunClass("MG", {
 	name = "Machinegun",
 	desc = ACE.Translation.GunClasses[9],
 	muzzleflash = "MG",
-	rofmod = 0.9,
+	rofmod = 0.9, -- cyclic-rate multiplier at the class pivot caliber
 	defrofmod = { base = 0.47, exp = 0.95 }, -- per-gun cyclic modifier at base caliber, inverse-scaled with caliber; exponent fitted to the retired ladder
 	year = 1910,
 	sound = "ace_weapons/multi_sound/7_62mm_multi.mp3",
 	noloader = true,
 
-		-- Scaling envelope: the caliber/length slider ranges in the spawn menu.
-	-- caliber is in cm; length is in L/d (calibers — barrel length as a
-	-- multiple of bore diameter, so L/45 on a 120mm gun is a 5.4m tube);
-	-- mass in kg at the pivot spec. tubefrac is the fraction of mass in the
-	-- barrel tube (tube mass scales with bore area x length, everything else
-	-- with volume); massoverhead is the fixed mechanism floor that never
-	-- scales. The full mass law is documented in sh_ace_gunpack.lua.
 	model        = "models/machinegun/machinegun_127mm.mdl",
 	caliber      = { base = 1.27, min = 0.762, max = 2.5 }, -- cm
 	mass         = 20, -- kg at base caliber + base length

@@ -12,7 +12,7 @@ ACE.DefineGunClass("HMG", {
 	name = "Heavy Machinegun",
 	desc = ACE.Translation.GunClasses[7],
 	muzzleflash = "MG",
-	rofmod = 0.16,
+	rofmod = 0.16, -- cyclic-rate multiplier at the class pivot caliber
 	defrofmod = { base = 0.4, exp = 0.35 }, -- per-gun cyclic modifier at base caliber, inverse-scaled with caliber; exponent fitted to the retired ladder
 	year = 1935,
 	sound = "ace_weapons/multi_sound/30mm_hmg_multi.mp3",
@@ -26,13 +26,6 @@ ACE.DefineGunClass("HMG", {
 	magsize = 50, -- rounds at base caliber; scales inverse-sqrt with caliber
 	magreload = 6, -- seconds at base caliber; scales with caliber^0.7
 
-		-- Scaling envelope: the caliber/length slider ranges in the spawn menu.
-	-- caliber is in cm; length is in L/d (calibers — barrel length as a
-	-- multiple of bore diameter, so L/45 on a 120mm gun is a 5.4m tube);
-	-- mass in kg at the pivot spec. tubefrac is the fraction of mass in the
-	-- barrel tube (tube mass scales with bore area x length, everything else
-	-- with volume); massoverhead is the fixed mechanism floor that never
-	-- scales. The full mass law is documented in sh_ace_gunpack.lua.
 	model        = "models/machinegun/machinegun_30mm_compact.mdl",
 	caliber      = { base = 3, min = 2, max = 4 }, -- cm
 	mass         = 150, -- kg at base caliber + base length

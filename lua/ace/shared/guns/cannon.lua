@@ -12,17 +12,10 @@ ACE.DefineGunClass("C", {
 	name = "Cannon",
 	desc = ACE.Translation.GunClasses[4],
 	muzzleflash = "C",
-	rofmod = 1.5,
+	rofmod = 1.5, -- cyclic-rate multiplier at the class pivot caliber
 	maxrof = 19, -- maximum rounds per minute
 	sound = "ace_weapons/multi_sound/100mm_multi.mp3",
 
-		-- Scaling envelope: the caliber/length slider ranges in the spawn menu.
-	-- caliber is in cm; length is in L/d (calibers — barrel length as a
-	-- multiple of bore diameter, so L/45 on a 120mm gun is a 5.4m tube);
-	-- mass in kg at the pivot spec. tubefrac is the fraction of mass in the
-	-- barrel tube (tube mass scales with bore area x length, everything else
-	-- with volume); massoverhead is the fixed mechanism floor that never
-	-- scales. The full mass law is documented in sh_ace_gunpack.lua.
 	model        = "models/tankgun/tankgun_120mm.mdl",
 	caliber      = { base = 12, min = 3.7, max = 20 }, -- cm
 	length       = { base = 45, min = 15, max = 70 }, -- L/d; short end absorbs the retired shortcannon class

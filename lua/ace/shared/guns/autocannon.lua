@@ -12,19 +12,12 @@ ACE.DefineGunClass("AC", {
 		name = "Autocannon",
 		desc = ACE.Translation.GunClasses[2],
 		muzzleflash = "AC",
-		rofmod = 0.35,
+		rofmod = 0.35, -- cyclic-rate multiplier at the class pivot caliber
 		defrofmod = { base = 0.46, exp = 0.1 }, -- per-gun cyclic modifier at base caliber, inverse-scaled with caliber; exponent fitted to the retired ladder
 		year = 1930,
 		sound = "ace_weapons/multi_sound/30mm_multi.mp3",
 		noloader = true,
 
-		-- Scaling envelope: the caliber/length slider ranges in the spawn menu.
-	-- caliber is in cm; length is in L/d (calibers — barrel length as a
-	-- multiple of bore diameter, so L/45 on a 120mm gun is a 5.4m tube);
-	-- mass in kg at the pivot spec. tubefrac is the fraction of mass in the
-	-- barrel tube (tube mass scales with bore area x length, everything else
-	-- with volume); massoverhead is the fixed mechanism floor that never
-	-- scales. The full mass law is documented in sh_ace_gunpack.lua.
 	-- Worked example for this envelope: dialing the 40mm autocannon to its
 	-- 5cm maximum gives caliber scale cs = 5/4 = 1.25. At pivot length the
 	-- non-tube mass scales cs^3 = 1.95x, the tube mass cs^2 = 1.56x (the

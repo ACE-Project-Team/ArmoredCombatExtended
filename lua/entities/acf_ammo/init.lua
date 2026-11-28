@@ -549,10 +549,6 @@ do
 	local BackComp = {
 		["20mmHRAC"]		= "20mmRAC",
 		["30mmHRAC"]		= "30mmRAC",
-		["105mmSB"]		= "100mmSBC",
-		["120mmSB"]		= "120mmSBC",
-		["140mmSB"]		= "140mmSBC",
-		["170mmSB"]		= "170mmSBC",
 		["70mmFFARDAGR"]	= "70mmFFAR",
 		["9M113 ASM"]	= "9M133 ASM",
 		["9M311"]		= "9M311 SAM",
@@ -572,10 +568,10 @@ do
 
 	function ENT:CreateAmmo(_, Data1, Data2, Data3, Data4, Data5, Data6, Data7, Data8, Data9, Data10 , Data11 , Data12 , Data13 , Data14 , Data15)
 
-		-- Explicit legacy rewrites win over suffix migration, same precedence
-		-- as the gun factory: without it a retired id like 105mmSB migrates
-		-- here at 105mm while the gun rewrite lands at 100mm and pasted
-		-- dupes lose their ammo links.
+		-- Retired ids migration cannot interpret (HRAC, FFAR, missiles) are
+		-- rewritten before resolution; retired smoothbores are deliberately
+		-- absent so migration preserves their true caliber. Same precedence
+		-- as the gun factory, or pasted dupes lose their ammo links.
 		local BaseId = ACE.GunScale.ParseKey( Data1 )
 		local Rewrite = BackComp[BaseId] or BackComp[Data1]
 		if Rewrite then

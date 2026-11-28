@@ -200,10 +200,6 @@ do
 		["20mmHRAC"]     = "20mmRAC",
 		["30mmHRAC"]     = "30mmRAC",
 		["40mmGLSingle"] = "40mmSL",
-		["105mmSB"]      = "100mmSBC",
-		["120mmSB"]      = "120mmSBC",
-		["140mmSB"]      = "140mmSBC",
-		["170mmSB"]      = "170mmSBC"
 
 	}
 
@@ -230,7 +226,7 @@ do
 	--- Resolves a gun id and optional dimension suffix to a def plus effective spec.
 -- @param Id string gun id: legacy ("120mmC"), keyed ("120mmC@140x55") or class pivot
 -- @param GunSpec string|nil optional bare dimension suffix ("140x55") overriding the id's own
--- @param BackComp table|nil optional legacy rewrite map applied when modern resolution fails
+-- @param BackComp table|nil optional legacy rewrite map; explicit rewrites win over migration
 
 -- @return number|nil BoreLen effective bore length in calibers
 	function ACE.ResolveGunSpec(Id, GunSpec, BackComp)
@@ -239,12 +235,14 @@ do
 		local KeyCal, KeyLen
 		Id, KeyCal, KeyLen = ACE.GunScale.ParseKey(Id)
 
-		-- Resolve through the modern chain first; BackComp is the last resort
-		-- for ids it doesn't know. Must match the crate factory's order or
-		-- pasted dupe ammo links break.
+		-- Explicit legacy rewrites win over the modern chain for ids whose
+		-- suffix migration would misparse (20mmHRAC is not a rotary at some
+		-- migrated length). Smoothbores are deliberately NOT rewritten here:
+		-- migration reads their true caliber, which the envelope can represent.
+		-- Must match the crate factory's precedence or pasted dupe ammo links break.
 		if BackComp then
-			local Probe = ACE.GunScale.ResolveSpec( Id )
-			if not Probe then Id = BackComp[Id] or Id end
+			local BaseId = ACE.GunScale.ParseKey( Id )
+			Id = BackComp[BaseId] or BackComp[Id] or Id
 		end
 
 		local Lookup, AliasCalMM, AliasLen = ACE.GunScale.ResolveSpec(Id)

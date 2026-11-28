@@ -236,6 +236,8 @@ end
 -- These functions live on ACE.GunScale (not as locals) because they are the
 -- public kernel API: entities, tools, starfall/e2 extensions and the spawn
 -- menu all call them from outside this file.
+-- @param str string spec suffix in either accepted form: a bare suffix
+--   ("140x55", caliber x bore length) or a full keyed id ("120mmC@140x55")
 -- @return number|nil calMM caliber in millimeters
 -- @return number|nil len barrel length in calibers (L/d)
 function GunScale.ParseSpec( str )

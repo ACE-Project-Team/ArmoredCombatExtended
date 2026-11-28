@@ -227,7 +227,12 @@ do
 	-- @return table|nil Limits scalability envelope, when scalable
 	-- @return table|nil Stats derived stats at the effective spec
 	-- @return number|nil CalMM effective caliber in millimeters
-	-- @return number|nil BoreLen effective bore length in calibers
+	--- Resolves a gun id and optional dimension suffix to a def plus effective spec.
+-- @param Id string gun id: legacy ("120mmC"), keyed ("120mmC@140x55") or class pivot
+-- @param GunSpec string|nil optional bare dimension suffix ("140x55") overriding the id's own
+-- @param BackComp table|nil optional legacy rewrite map applied when modern resolution fails
+
+-- @return number|nil BoreLen effective bore length in calibers
 	function ACE.ResolveGunSpec(Id, GunSpec, BackComp)
 		-- Parameterized ids ("120mmC@140x55") arrive whole from dupes; the spawn
 		-- tool passes only the suffix through GunSpec ("140x55").
@@ -261,6 +266,15 @@ do
 		local Stats = ACE.GunScale.Stats(Lookup, CalMM and CalMM / 10, BoreLen)
 		return Id, Lookup, ClassData, Limits, Stats, CalMM, BoreLen
 	end
+
+
+	--- Spawns an acf_gun at a position. Factory for both the spawn tool and the duplicator.
+-- @param Owner Player spawning player; the gun registers against their quota
+-- @param Pos Vector spawn position
+-- @param Angle Angle spawn angles
+-- @param Id string gun id; keyed forms ("120mmC@140x55") are honored
+-- @param GunSpec string|nil optional dimension suffix overriding caliber/length
+-- @return Entity|boolean the gun entity, or false when creation fails
 
 	function ACE.MakeGun(Owner, Pos, Angle, Id, GunSpec)
 

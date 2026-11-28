@@ -488,8 +488,22 @@ function ENT:Think()
 		if self.CanDetonate == true then
 			local tr = { Hit = false }
 
+			--Missiles that leave through the top of the skybox keep flying untraced until they fall back below the exit level
+			local AboveSky = false
+
+			if self.SkyLvL then
+				if Pos.z + ACE.SkyboxGraceZone > self.SkyLvL then
+					AboveSky = true
+				elseif not util.IsInWorld(Pos) then
+					self:Remove()
+					return
+				else
+					self.SkyLvL = nil
+				end
+			end
+
 			--Nothing is hit during the missile's ghost time, so it clears whatever launched it
-			if CT >= self.TimeOfLaunch + (self.GhostTime or 0) then
+			if not AboveSky and CT >= self.TimeOfLaunch + (self.GhostTime or 0) then
 				local Back = self.Flight * DeltaTime * -30
 
 				--Never look back past the launch point, or the first step reaches into the launcher
@@ -516,9 +530,16 @@ function ENT:Think()
 
 			local Exit = false
 
-			if tr.Hit then --and (not tr.HitSky) and util.IsInWorld( tr.HitPos ) -- Removed passing outside the world
+			if tr.Hit then
 
-				if tr.Entity:IsValid() then
+				--The horizontal skybox plane never detonates missiles: going up marks the exit level, coming back down passes through
+				if tr.HitSky and (tr.HitNormal == Vector(0, 0, -1) or tr.HitNormal == Vector(0, 0, 1)) then
+					if tr.HitNormal == Vector(0, 0, -1) then
+						self.SkyLvL = tr.HitPos.z
+					end
+
+					Exit = true
+				elseif tr.Entity:IsValid() then
 					local HitCont = tr.Entity:CFW_GetContraption() or {}
 					if HitCont == self.Contraption then
 						Exit = true

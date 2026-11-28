@@ -572,10 +572,16 @@ do
 
 	function ENT:CreateAmmo(_, Data1, Data2, Data3, Data4, Data5, Data6, Data7, Data8, Data9, Data10 , Data11 , Data12 , Data13 , Data14 , Data15)
 
-		if not ACE.CheckGun( Data1 ) then
-			-- BackComp maps base ids only; strip a scale suffix before resolving.
-			local BaseId = ACE.GunScale.ParseKey( Data1 )
-			Data1 = BackComp[BaseId] or BackComp[Data1] or "100mmC"
+		-- Explicit legacy rewrites win over suffix migration, same precedence
+		-- as the gun factory: without it a retired id like 105mmSB migrates
+		-- here at 105mm while the gun rewrite lands at 100mm and pasted
+		-- dupes lose their ammo links.
+		local BaseId = ACE.GunScale.ParseKey( Data1 )
+		local Rewrite = BackComp[BaseId] or BackComp[Data1]
+		if Rewrite then
+			Data1 = Rewrite
+		elseif not ACE.CheckGun( Data1 ) then
+			Data1 = "100mmC"
 		end
 		if not ACE.CheckRound( Data2 ) then
 			Data2 = AmmoComp[ Data2 ] or "AP"

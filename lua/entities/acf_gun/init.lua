@@ -503,6 +503,8 @@ function ENT:Update( ArgTable )
 	-- round and the caliber it was chambered for.
 	local OldCaliber  = self.Caliber
 	local Chambered   = ( self.BulletData and self.BulletData.Type ~= "Empty" ) and self.BulletData or nil
+	local OldNextFire = self.NextFire
+	local OldMuzVelMod = self.MuzVelMod or 1
 
 	-- Ownership guard, same spirit as other ACE tools: the contraption's
 	-- owner retunes it, nobody else.
@@ -532,15 +534,22 @@ function ENT:Update( ArgTable )
 	local oldcat = QuotaCategory( self.Class, self.Caliber )
 	local newcat = QuotaCategory( Lookup.gunclass, Stats.caliber )
 	if oldcat ~= newcat then
-		if not ply:CheckLimit( newcat ) then return false, "Retuning would exceed your quota for that gun category" end
-		local key  = ply:UniqueID()
+		-- The quota belongs to whoever the gun is counted against: the owner,
+		-- with the editor as fallback for unowned guns.
+		local CountedPlayer = ply
+		if CPPI and self.CPPIGetOwner then
+			local owner = self:CPPIGetOwner()
+			if IsValid( owner ) then CountedPlayer = owner end
+		end
+		if not CountedPlayer:CheckLimit( newcat ) then return false, "Retuning would exceed the owner's quota for that gun category" end
+		local key  = CountedPlayer:UniqueID()
 		local objs = g_SBoxObjects and g_SBoxObjects[ key ]
 		if objs and objs[ oldcat ] then
 			for k, v in pairs( objs[ oldcat ] ) do
 				if v == self then objs[ oldcat ][ k ] = nil break end
 			end
 		end
-		ply:AddCount( newcat, self )
+		CountedPlayer:AddCount( newcat, self )
 	end
 
 	-- From here: apply the resolved spec in place. These assignments mirror
@@ -611,6 +620,10 @@ function ENT:Update( ArgTable )
 	self.BulletData      = { Type = "Empty", PropMass = 0, ProjMass = 0 }
 	self.Heat            = ACE.AmbientTemp
 
+	-- A round still on its way into the chamber keeps its deadline: the spec
+	-- change does not shorten the reload that was already paid for.
+	local PendingDeadline = ( OldNextFire and OldNextFire > CurTime() ) and OldNextFire or nil
+
 	-- The chambered round survives when caliber is unchanged and the round
 	-- type passes the same blacklist the crate links re-run.
 	if Chambered and Stats.caliber == OldCaliber then
@@ -619,7 +632,17 @@ function ENT:Update( ArgTable )
 		local blacklisted = table.HasValue( Blacklist, self.Class ) or ( Fam and table.HasValue( Blacklist, Fam ) )
 		local fits        = true
 		if self.ScalableSpec then fits = ACE.GunScale.AmmoFits( self, Chambered ) end
-		if not blacklisted and fits then self.BulletData = Chambered end
+		if not blacklisted and fits then
+			-- The round copy carries the muzzle velocity of the spec it was
+			-- loaded for; rescale it or the first shot flies at the old speed.
+			if self.MuzVelMod and OldMuzVelMod > 0 and self.MuzVelMod ~= OldMuzVelMod then
+				local ratio = self.MuzVelMod / OldMuzVelMod
+				Chambered.MuzzleVel = Chambered.MuzzleVel and Chambered.MuzzleVel * ratio
+				if Chambered.MuzzleVelHere then Chambered.MuzzleVelHere = Chambered.MuzzleVelHere * ratio end
+			end
+			self.BulletData = Chambered
+			if PendingDeadline then self.NextFire = PendingDeadline end
+		end
 	end
 
 	if ClassData.color then
@@ -645,6 +668,25 @@ function ENT:Update( ArgTable )
 		local oldphys = self:GetPhysicsObject()
 		WasFrozen = IsValid( oldphys ) and not oldphys:IsMotionEnabled()
 	end
+	-- PhysicsInit replaces the physics object, which kills every weld,
+	-- axis and ballsocket bound to it even though the constraint bookkeeping
+	-- survives. Capture the structural constraints now and recreate them
+	-- once the new hull is in place; the gun does not move during a retune,
+	-- so a recreated joint locks the same relative transform.
+	local SavedConstraints = {}
+	for _, entry in ipairs( constraint.GetTable( self ) ) do
+		if entry.Type and entry.Type ~= "NoCollide" then
+			local other = ( entry.Ent1 == self ) and entry.Ent2 or entry.Ent1
+			if IsValid( other ) then
+				SavedConstraints[#SavedConstraints + 1] = {
+					Type  = entry.Type,
+					Entry = entry,
+					Other = other,
+				}
+			end
+		end
+	end
+
 	-- Attachment ids are model-local, so the muzzle bind cache must not
 	-- survive a model swap.
 	if self:GetModel() ~= self.Model then
@@ -729,6 +771,22 @@ function ENT:Update( ArgTable )
 	-- The hull just changed size while the damage model caches its surface
 	-- area — without invalidation the retuned gun keeps the old spec's
 	-- health and armor numbers. Recalc mode preserves the damage fraction.
+	-- Recreate the mounts the physics rebuild killed. The gun is bone 0
+	-- for every constraint type ACE builders use.
+	for _, saved in ipairs( SavedConstraints ) do
+		local e = saved.Entry
+		local o = saved.Other
+		if saved.Type == "Weld" then
+			constraint.Weld( self, o, 0, e.Bone2 or 0, e.forcelimit or 0 )
+		elseif saved.Type == "Axis" then
+			constraint.Axis( self, o, 0, e.Bone2 or 0, e.LPos1 or Vector( 0, 0, 0 ), e.LPos2 or Vector( 0, 0, 0 ), e.forcelimit or 0, e.torquelimit or 0, e.friction or 0, e.nocollide or 0, e.LocalAxis )
+		elseif saved.Type == "Ballsocket" then
+			constraint.Ballsocket( self, o, 0, e.Bone2 or 0, e.LPos1 or Vector( 0, 0, 0 ), e.forcelimit or 0, e.torquelimit or 0 )
+		end
+		-- AdvBallsocket carries too much authored tuning to recreate
+		-- safely by position alone; its mounts need a manual re-weld pass.
+	end
+
 	if self.ACE then
 		self.ACE.Area = nil
 		ACE.Activate( self, 1 )

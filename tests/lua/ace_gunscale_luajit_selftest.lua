@@ -161,9 +161,9 @@ check(pc == 140 and pl == nil, "ParseSpec cal-only suffix")
 local mst = GS.Stats(ACE.Weapons.Guns["120mmM"], 14, mlim.baselen)
 near(mst.calscale, 14 / 12, 1e-9, "Cal-only stats calscale")
 near(mst.lenscale, 1, 1e-9, "Cal-only stats lenscale is 1")
-local sa = GS.BarrelJoints["models/autocannon/semiautocannon_45mm.mdl"]
-check(sa ~= nil, "semiautocannon split entry registered")
-check(sa and sa.bore.y == -1, "semiautocannon bore runs -y")
+local sa = GS.BarrelJoints["models/howitzer/howitzer_155mm.mdl"]
+check(sa ~= nil, "howitzer split entry registered")
+check(sa and sa.bore.y == -1, "howitzer bore runs -y")
 
 -- Family grouping (unified menu) ------------------------------------------
 local fam = GS.Family("C")

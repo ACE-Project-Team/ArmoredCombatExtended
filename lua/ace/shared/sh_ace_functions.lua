@@ -1596,11 +1596,20 @@ if CLIENT then
 	end
 end
 
--- Get and cache the world bounds
+-- Get and cache the world bounds. Large-map binaries expose the coordinate
+-- space through MIN_COORD_FLOAT/MAX_COORD_FLOAT (same convention ACF-3 reads);
+-- on vanilla the map model bounds are the best available answer.
 function ACE.GetWorldBounds()
 	if not ACE.WorldBounds then
-		local min, max = game.GetWorld():GetModelBounds()
-		ACE.WorldBounds = {min = min, max = max}
+		if MIN_COORD_FLOAT and MAX_COORD_FLOAT then
+			ACE.WorldBounds = {
+				min = Vector( MIN_COORD_FLOAT, MIN_COORD_FLOAT, MIN_COORD_FLOAT ),
+				max = Vector( MAX_COORD_FLOAT, MAX_COORD_FLOAT, MAX_COORD_FLOAT )
+			}
+		else
+			local min, max = game.GetWorld():GetModelBounds()
+			ACE.WorldBounds = {min = min, max = max}
+		end
 	end
 	return ACE.WorldBounds
 end

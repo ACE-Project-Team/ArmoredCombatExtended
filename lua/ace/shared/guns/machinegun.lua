@@ -13,6 +13,7 @@ ACE.DefineGunClass("MG", {
 	desc = ACE.Translation.GunClasses[9],
 	muzzleflash = "MG",
 	rofmod = 0.9,
+	defrofmod = { base = 0.47, exp = 0.95 }, -- per-gun cyclic modifier at base caliber, inverse-scaled with caliber; exponent fitted to the retired ladder
 	year = 1910,
 	sound = "ace_weapons/multi_sound/7_62mm_multi.mp3",
 	noloader = true,

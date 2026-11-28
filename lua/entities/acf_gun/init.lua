@@ -327,7 +327,7 @@ do
 			Gun:SetColor(Color(ClassData.color[1],ClassData.color[2],ClassData.color[3], 255))
 		end
 
-		Gun.PGRoFmod	= Lookup.rofmod and math.max(0.01, Lookup.rofmod) or 1 --per gun rof
+		Gun.PGRoFmod	= math.max( 0.01, Stats.rofmod or Lookup.rofmod or 1 ) --per gun rof
 		Gun.maxrof = Stats.maxrof or Lookup.maxrof
 		Gun.CurrentShot = 0
 		Gun.MagSize	= 1
@@ -571,7 +571,7 @@ function ENT:Update( ArgTable )
 
 	self.noloaders       = ClassData.noloader or nil
 	self.Inaccuracy      = ClassData.spread
-	self.PGRoFmod        = Lookup.rofmod and math.max( 0.01, Lookup.rofmod ) or 1
+	self.PGRoFmod        = math.max( 0.01, Stats.rofmod or Lookup.rofmod or 1 )
 	self.maxrof          = Stats.maxrof or Lookup.maxrof
 
 	self.MagSize         = 1

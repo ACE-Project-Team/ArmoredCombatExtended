@@ -13,6 +13,7 @@ ACE.DefineGunClass("RAC", {
 		desc = ACE.Translation.GunClasses[11],
 		muzzleflash = "RAC",
 		rofmod = 0.07,
+		defrofmod = { base = 0.53, exp = 1.6 }, -- per-gun cyclic modifier at base caliber, inverse-scaled with caliber; exponent fitted to the retired ladder
 		year = 1962,
 		sound = "weapons/acf_gun/mg_fire2.wav",
 		noloader = true,

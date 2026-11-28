@@ -170,6 +170,8 @@ function ACE.DefineGunClass( id, data )
 				weight        = data.mass,
 				year          = data.year,
 				maxrof        = data.maxrof,
+				rofmod        = data.defrofmod and data.defrofmod.base,
+				rofmodexp     = data.defrofmod and data.defrofmod.exp,
 				scalable      = true,
 				calrange      = { env.min * 10, env.max * 10 },
 				borelength    = baselen,

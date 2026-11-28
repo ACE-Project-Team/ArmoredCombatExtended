@@ -13,6 +13,7 @@ ACE.DefineGunClass("AC", {
 		desc = ACE.Translation.GunClasses[2],
 		muzzleflash = "AC",
 		rofmod = 0.35,
+		defrofmod = { base = 0.46, exp = 0.1 }, -- per-gun cyclic modifier at base caliber, inverse-scaled with caliber; exponent fitted to the retired ladder
 		year = 1930,
 		sound = "ace_weapons/multi_sound/30mm_multi.mp3",
 		noloader = true,

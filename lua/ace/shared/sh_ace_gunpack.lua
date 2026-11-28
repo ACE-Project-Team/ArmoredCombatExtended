@@ -567,6 +567,11 @@ function GunScale.Stats( def, calCM, len )
 	-- take longer to re-cage, but the mechanism size is fixed overhead.
 	local rofexp = 0.7
 	local maxrof = def.maxrof and ( def.maxrof / cs ^ rofexp ) or nil
+	-- Per-gun cyclic modifier: smaller guns in the retired ladder carried a
+	-- larger rofmod (it inflates the volume-derived reload, which alone
+	-- underestimates small-round cyclic overhead). Scaled inverse with
+	-- caliber at a per-class exponent fitted to the retired ladder.
+	local rofmod = def.rofmod and ( def.rofmod * cs ^ -( def.rofmodexp or 0 ) ) or nil
 	local magreload = def.magreload and ( def.magreload * cs ^ rofexp ) or nil
 	local magsize = def.magsize and math.max( 1, math.floor( def.magsize / cs ^ 0.5 + 0.5 ) ) or nil
 
@@ -582,6 +587,7 @@ function GunScale.Stats( def, calCM, len )
 		caliber    = calCM,
 		borelen    = len,
 		maxrof     = maxrof,
+		rofmod     = rofmod,
 		magreload  = magreload,
 		magsize    = magsize,
 	}

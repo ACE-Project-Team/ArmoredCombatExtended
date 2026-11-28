@@ -167,6 +167,8 @@ function Round.cratetxt( BulletData )
 	local DData = Round.getDisplayData(BulletData)
 
 	local inaccuracy = 0
+	-- Direct lookup misses for ids the scalable system produces (keyed, migrated, class pivot);
+	-- without resolution the crate overlay loses its gun-dependent stats.
 	local Gun = ACE.Weapons.Guns[BulletData.Id] or ACE.GunScale.ResolveDef( BulletData.Id )
 
 	if Gun then

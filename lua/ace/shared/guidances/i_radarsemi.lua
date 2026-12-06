@@ -193,7 +193,7 @@ function this:GetWhitelistedEntsInCone(missile)
 			local entpos = scanEnt:GetPos()
 			local difpos = entpos - missilePos
 			local dist = difpos:Length()
-			
+
 			-- skip any ent outside of minimun distance
 			if dist < self.MinimumDistance and ACE.CurTime < (missile.ActivationTime or math.huge) + 0.5 then continue end --Disables the minimum distance check after a missile has existed for more than a second
 
@@ -214,7 +214,7 @@ function this:GetWhitelistedEntsInCone(missile)
 		end
 
 	end
-	
+
 	return foundAnim
 
 end

@@ -221,7 +221,7 @@ for _, m in ipairs(migrations) do
 	expectResolve(m[1], m[2], m[3], m[4])
 end
 
-check(close((GS.Normalize("127mmRAC", 127, nil)), 30, 0.001), "127mmRAC clamps to RAC envelope max 30mm")
+check(close(GS.Normalize("127mmRAC", 127, nil), 30, 0.001), "127mmRAC clamps to RAC envelope max 30mm")
 
 -- garbage ids still fail closed
 for _, id in ipairs({ "not_a_gun", "120mmXX" }) do

@@ -1171,7 +1171,7 @@ do
 
 	end
 
-	function PANEL:AmmoSelect( Blacklist )
+	function PANEL:AmmoSelect( Blacklist, skipGunSelect )
 
 	if not acemenupanel.CustomDisplay then return end
 	if not Blacklist then Blacklist = {} end
@@ -1200,6 +1200,51 @@ do
 	end
 
 	local MainPanel = self
+
+	-- Gun keys belonging to a class, in stable order. Scalable classes carry
+	-- exactly one synthetic def keyed by the class letter.
+	local function ClassGunKeys( classId )
+		local keys = {}
+		for Key, Value in pairs( ACFEnts.Guns ) do
+			if classId == Value.gunclass then keys[#keys + 1] = Key end
+		end
+		table.sort( keys )
+		return keys
+	end
+
+	-- Selects a gun def for the crate: swaps the round data in and configures
+	-- the caliber slider. No attrib refresh -- the caller sequences that.
+	-- keepCal preserves a live caliber override; explicit user selections
+	-- pass false so a re-picked def starts at its base caliber.
+	local function SelectGunDef( gun, keepCal )
+		acemenupanel.AmmoData["Data"] = ACFEnts["Guns"][gun]["round"]
+		if not keepCal then acemenupanel.AmmoData["GunCalMM"] = nil end
+		MainPanel:UpdateGunCalSlider( gun )
+	end
+
+	-- A one-entry caliber dropdown carries no information. Scalable classes
+	-- always have a single def, so select it outright and hide the widget;
+	-- multi-def classes keep the dropdown as before. Reselecting the live
+	-- def keeps the caliber override, so the cranked value survives the
+	-- round-type switches that rebuild this panel.
+	local function AutoSelectSingleDef()
+		local keys = ClassGunKeys( acemenupanel.AmmoData["ClassData"] )
+		if #keys == 1 then
+			acemenupanel.CData.CaliberSelect:SetVisible( false )
+		elseif #keys > 1 then
+			-- Multi-def classes (bombs, ACF-3 imports) keep the dropdown, but
+			-- still need a selection or the slider and round data go stale.
+			acemenupanel.CData.CaliberSelect:SetVisible( true )
+			acemenupanel.CData.CaliberSelect:SetText( ACFEnts.Guns[keys[1]].id )
+		end
+		-- Reselect the live def when it belongs to this class (round-type
+		-- switches rebuild the panel); otherwise fall back to the first def.
+		local cur = acemenupanel.AmmoData["GunId"]
+		local pick = table.HasValue( keys, cur ) and cur or keys[1]
+		if pick then
+			SelectGunDef( pick, cur == pick )
+		end
+	end
 	local CrateNewCat = vgui.Create( "DCollapsibleCategory" )	-- Create a collapsible category
 	acemenupanel.CustomDisplay:AddItem(CrateNewCat)
 	CrateNewCat:SetLabel( "Crate Config" )						-- Set the name ( label )
@@ -1377,6 +1422,10 @@ do
 
 	end
 
+	-- Gunless round types (refill crates) skip the class/caliber controls:
+	-- their convert path ignores gun data, so the widgets would be dead weight.
+	if not skipGunSelect then
+
 	--===========================================================================================
 	-----Creating the gun Class display
 	--===========================================================================================
@@ -1417,6 +1466,8 @@ do
 
 		end
 
+		AutoSelectSingleDef()
+
 		MainPanel:UpdateAttribs()
 		MainPanel:UpdateAttribs() --Note : this is intentional
 	end
@@ -1442,9 +1493,7 @@ do
 
 	acemenupanel.CData.CaliberSelect.OnSelect = function( _ , _ , gun )
 
-		acemenupanel.AmmoData["Data"] = ACFEnts["Guns"][gun]["round"]
-		acemenupanel.AmmoData["GunCalMM"] = nil --reset to the def's base caliber
-		MainPanel:UpdateGunCalSlider( gun )
+		SelectGunDef( gun )
 		MainPanel:UpdateAttribs()
 		MainPanel:UpdateAttribs() --Note : this is intentional
 
@@ -1466,7 +1515,9 @@ do
 	GunCalSlider.OnValueChanged = function( _, val )
 		-- Same programmatic-change guard as AmmoSlider: SetMin/SetMax/SetValue
 		-- fire this handler while the slider is being configured.
-		acemenupanel.AmmoData["GunCalMM"] = val
+		-- One decimal is the slider's own precision; raw floats would leak
+		-- full-precision noise into the keyed ids that ride crates and dupes.
+		acemenupanel.AmmoData["GunCalMM"] = math.floor( val * 10 + 0.5 ) / 10
 		if GunCalSlider.ACEProgrammatic then return end
 
 		MainPanel:UpdateAmmoProxy()
@@ -1474,6 +1525,12 @@ do
 	end
 
 	acemenupanel.CustomDisplay:AddItem( GunCalSlider )
+
+	-- Configure the initial selection now that the slider exists; the
+	-- trailing guiupdate in the round's guicreate covers the refresh.
+	AutoSelectSingleDef()
+
+	end
 
 	end
 end
@@ -1524,11 +1581,21 @@ function PANEL:UpdateGunCalSlider( gun )
 		return
 	end
 
+	-- Capture the override before configuring: SetMin/SetMax fire OnValueChanged,
+	-- and that handler writes straight into GunCalMM ahead of the programmatic
+	-- guard, so reading it afterwards would return clamp cascade junk.
+	-- A live caliber override wins over the base: panel rebuilds reconfigure
+	-- the slider without losing the cranked value.
+	local calMM = acemenupanel.AmmoData["GunCalMM"] or Limits.basecal * 10
+	Slider:SetText( string.format( "Caliber, mm (%g-%g)", Limits.calmin * 10, Limits.calmax * 10 ) )
 	Slider.ACEProgrammatic = true
 	Slider:SetMin( Limits.calmin * 10 )
 	Slider:SetMax( Limits.calmax * 10 )
-	Slider:SetValue( Limits.basecal * 10 )
+	Slider:SetValue( calMM )
 	Slider.ACEProgrammatic = false
+	-- Deterministic final state regardless of which cascade writes fired:
+	-- the override is whatever the slider actually displays after clamping.
+	acemenupanel.AmmoData["GunCalMM"] = Slider:GetValue()
 	Slider:SetVisible( true )
 
 	self:UpdateAmmoProxy()

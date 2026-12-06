@@ -276,7 +276,7 @@ do
 
 				ACE.AmmoCapacityDisplay( Data )
 				acemenupanel:CPanelText("Desc", ACE.RoundTypes[PlayerData.Type].desc)
-				ACE.AmmoStats(Floor((Data.PropLength + Data.ProjLength + (Floor(Data.Tracer * 5) / 10)) * 100) / 100, Data.MaxTotalLength, Floor(Data.MuzzleVel * ACE.VelScale), Floor(Data.MaxPen))
+				ACE.AmmoStats(Floor((Data.PropLength + Data.ProjLength + (Floor(Data.Tracer * 5) / 10)) * 100) / 100, Floor(Data.MaxTotalLength * 100) / 100, Floor(Data.MuzzleVel * ACE.VelScale), Floor(Data.MaxPen))
 			end
 
 		end

@@ -146,7 +146,7 @@ GunScale.SoundPitch    = GunScale.SoundPitch    ~= false -- deeper sound on bigg
 -- axis, and read off the same two distances — expect a few millimeters of
 -- slack either way, the hull math is not sensitive to small joint error.
 GunScale.BarrelJoints = {
-	["models/autocannon/semiautocannon_57mm.mdl"] = { joint = Vector(22.5, 0, 0), bore = Vector(1, 0, 0), tubelen = 86.5, mdir = Vector(1, 0, 0) },
+	["models/autocannon/semiautocannon_57mm.mdl"] = { joint = Vector(38.75, 0, 0), bore = Vector(1, 0, 0), tubelen = 70.25, mdir = Vector(1, 0, 0) },
 	["models/howitzer/howitzer_155mm.mdl"] = { joint = Vector(8.24, 0, 0), bore = Vector(1, 0, 0), tubelen = 141.63, mdir = Vector(1, 0, 0) },
 	["models/tankgun/tankgun_120mm.mdl"] = { joint = Vector(18.6, 0, -0.212), bore = Vector(1, 0, 0), tubelen = 188.40, mdir = Vector(1, 0, 0) },
 	["models/tankgun/tankgun_al_120mm.mdl"] = { joint = Vector(15.81, 0, -0.1234), bore = Vector(1, 0, 0), tubelen = 160.14, mdir = Vector(1, 0, 0) },

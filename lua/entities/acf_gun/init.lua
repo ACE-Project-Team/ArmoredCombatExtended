@@ -917,8 +917,12 @@ function ENT:UpdateOverlayText()
 
 	text = text .. "\nRounds Per Minute: " .. math.Round( self.RateOfFire or 0, 2 )
 
+	-- Identity (caliber/length) lives in the entity name; this line tracks the
+	-- live physical mass, which the weight tool can change after spawn.
 	if self.ScalableSpec and self.CaliberMM then
-		text = text .. string.format( "\nSpec: %gmm L%g - %d kg", self.CaliberMM, self.BoreLength or 0, math.Round( self.Mass ) )
+		local phys = self:GetPhysicsObject()
+		local mass = IsValid( phys ) and phys:GetMass() or self.Mass
+		text = text .. string.format( "\nMass: %d kg", math.Round( mass ) )
 	end
 
 	if ACE.GetGunFirepowerReadout then

@@ -191,16 +191,16 @@ check(fams and #fams[1].defs == 1 and fams[1].defs[1].id == "120mmBAL", "Familie
 check(GS.Families("HMG") == nil, "Non-scalable class has no families")
 
 local def120 = ACE.Weapons.Guns["120mmC"]
-check(GS.DisplayName(def120, 120, 45) == "120mm Cannon", "DisplayName base spec verbatim")
-check(GS.DisplayName(def120, 140, 45) == "140mm Cannon", "DisplayName caliber replaces")
+check(GS.DisplayName(def120, 120, 45) == "120mm Cannon L45", "DisplayName base spec verbatim")
+check(GS.DisplayName(def120, 140, 45) == "140mm Cannon L45", "DisplayName caliber replaces")
 check(GS.DisplayName(def120, 120, 55) == "120mm Cannon L55", "DisplayName length suffix")
 check(GS.DisplayName(def120, 140, 55) == "140mm Cannon L55", "DisplayName both axes")
-check(GS.DisplayName(def120) == "120mm Cannon", "DisplayName defaults to base")
+check(GS.DisplayName(def120) == "120mm Cannon L45", "DisplayName defaults to base")
 check(GS.DisplayName(def120, nil, 55) == "120mm Cannon L55", "DisplayName nil cal stays base")
 local defM = ACE.Weapons.Guns["120mmM"]
 defM.name = "120mm Mortar"
 check(GS.DisplayName(defM, 140, 45) == "140mm Mortar", "DisplayName cal-only never suffixed")
-check(GS.DisplayName(ACE.Weapons.Guns["120mmAL"], 130, 45) == "130mm Drum Autoloader", "DisplayName mid-name caliber")
+check(GS.DisplayName(ACE.Weapons.Guns["120mmAL"], 130, 45) == "130mm Drum Autoloader L45", "DisplayName mid-name caliber")
 
 -- Normalize -----------------------------------------------------------------
 local nc, nl = GS.Normalize("120mmC", 140, 55)

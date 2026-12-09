@@ -438,10 +438,6 @@ function GunScale.DisplayName( def, calMM, len )
 	calMM = calMM or lim.basecal * 10
 	len = len or lim.baselen
 
-	local scaledCal = math.abs( calMM - lim.basecal * 10 ) >= 0.05
-	local scaledLen = lim.lenmin < lim.lenmax and math.abs( len - lim.baselen ) >= 0.5
-	if not scaledCal and not scaledLen then return def.name or def.id end
-
 	local name = def.name or def.id
 	local calstr = string.format( "%g", calMM ) .. "mm"
 	if string.find( name, "[%d.]+mm" ) then
@@ -450,7 +446,7 @@ function GunScale.DisplayName( def, calMM, len )
 		name = calstr .. " " .. name
 	end
 
-	if scaledLen then
+	if lim.lenmin < lim.lenmax then
 		name = name .. " L" .. string.format( "%g", len )
 	end
 

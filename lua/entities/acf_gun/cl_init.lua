@@ -192,7 +192,7 @@ function ACE.GunGUICreate( Table )
 			acemenupanel.GunScaleLen = S.split and S.lenscale or nil
 			acemenupanel.GunScaleSplit = S.split
 			acemenupanel:CPanelText("GunScaleStats", string.format(
-				"Spec: %gmm L%g - %d kg\nMuzzle velocity modifier: x%.2f\nChamber: %gcm - Max propellant: %g kg",
+				"Spec: %gmm L%g - %d kg\nMuzzle velocity modifier: x%.2f\nChamber: %.3gcm - Max propellant: %.3g kg",
 				cal, len, math.Round( S.mass ), S.mvmod, S.chamberLen, S.propLimit ) )
 		end
 
@@ -350,7 +350,7 @@ function ACE.GunFamilyGUICreate( Table )
 		acemenupanel.GunScaleSplit = S.split
 		acemenupanel:CPanelText("GunScaleDef", "Spawns as: " .. ACE.GunScale.DisplayName( Def, cal, len ) )
 		acemenupanel:CPanelText("GunScaleStats", string.format(
-			"Spec: %gmm L%g - %d kg\nMuzzle velocity modifier: x%.2f\nChamber: %gcm - Max propellant: %g kg",
+			"Spec: %gmm L%g - %d kg\nMuzzle velocity modifier: x%.2f\nChamber: %.3gcm - Max propellant: %.3g kg",
 			cal, len, math.Round( S.mass ), S.mvmod, S.chamberLen, S.propLimit ) )
 	end
 

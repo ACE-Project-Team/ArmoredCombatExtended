@@ -102,18 +102,9 @@ function this:GetGuidance(missile)
 			self.TTime = (self.Dist / missile.Speed / 39.37)
 		end
 
-		if not missile.MissileActive and not missile.IsJammed then --Missile guides on target. WITH velocity information.
-
-			local TarVel = (self.TPos - Lastpos) / engine.TickInterval()
-			missile.TargetVelocity = TarVel --Used for Inertial Guidance
-			self.TargetPos = self.TPos + TarVel * self.TTime
-
-		else --Missile still on rails or is being jammed. No velocity information.
-
-			missile.TargetVelocity = vector_origin --Used for Inertial Guidance
-			self.TargetPos = self.TPos
-
-		end
+		local TarVel = (self.TPos - Lastpos) / engine.TickInterval()
+		missile.TargetVelocity = TarVel --Used for Inertial Guidance
+		self.TargetPos = self.TPos + TarVel * self.TTime * (missile.MissileActive and 1 or 0) --Don't lead the target on the rail
 
 		return {TargetPos = self.TargetPos, ViewCone = self.ViewCone}
 	end
@@ -198,9 +189,9 @@ function this:GetWhitelistedEntsInCone(missile)
 				--Trace did not hit world
 				if not LOStr.Hit then
 
-					local GCtr = util.TraceHull( GCTraceData ) --Hits anything in the world.
 					GCTraceData.start = entpos
 					GCTraceData.endpos = entpos + difpos:GetNormalized() * 8000 * self.GCMultiplier
+					local GCtr = util.TraceHull( GCTraceData ) --Hits anything in the world.
 
 					--Doppler testing fun
 					local entvel = scanEnt:GetVelocity()
@@ -299,7 +290,9 @@ function this:AcquireLock(missile)
 	end
 
 	local CounterMeasures = ACE.Missile_GetFlaresInCone(missilePos, DifSeek, self.SeekCone)
-	table.Merge(found,CounterMeasures)
+	for _, cm in ipairs(CounterMeasures) do
+		found[#found + 1] = cm
+	end
 
 	for _, classifyent in pairs(found) do
 

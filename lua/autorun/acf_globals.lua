@@ -464,6 +464,7 @@ if SERVER then
 
     AddCSLuaFile("ace/client/cl_acfpermission.lua")
     AddCSLuaFile("ace/client/gui/cl_acfsetpermission.lua")
+    AddCSLuaFile("ace/client/gui/cl_ace_graph.lua")
 
 
 elseif CLIENT then
@@ -475,6 +476,7 @@ elseif CLIENT then
 
     include("ace/client/cl_acfpermission.lua")
     include("ace/client/gui/cl_acfsetpermission.lua")
+    include("ace/client/gui/cl_ace_graph.lua")
 
     CreateClientConVar("ace_mobility_rope_links", "1", true, true)
 

@@ -482,6 +482,28 @@ function ENT:Update( ArgsTable )
 
 end
 
+-- When every gun consuming from this crate shares one bore-length spec, the
+-- crate can report what its rounds actually do out of that gun: the muzzle
+-- velocity modifier the host applies at load time. Mixed consumer specs have
+-- no single true answer, and unlinked crates have no host at all, so both
+-- fall back to the round book value.
+local function HostMVScale( crate )
+
+	local scale
+	for _, Gun in pairs( crate.Master or {} ) do
+		if IsValid( Gun ) then
+			local mod = Gun.MuzVelMod or 1
+			if not scale then
+				scale = mod
+			elseif math.abs( mod - scale ) > 0.001 then
+				return nil
+			end
+		end
+	end
+	return scale
+
+end
+
 function ENT:UpdateOverlayText()
 
 	local roundType = self.BulletData.Type
@@ -508,7 +530,17 @@ function ENT:UpdateOverlayText()
 		local RoundData = ACE.RoundTypes[ self.BulletData.Type ]
 
 		if RoundData and RoundData.cratetxt then
-			text = text .. "\n" .. RoundData.cratetxt( self.BulletData, self )
+			local DisplayData = self.BulletData
+			local scale = HostMVScale( self )
+			if scale and scale ~= 1 then
+				-- The crate canonical BulletData is never mutated; the overlay
+				-- alone reads through the host gun bore-length factor, so the
+				-- velocity and penetration lines describe what the linked gun
+				-- actually delivers rather than the pivot-spec book value.
+				DisplayData = table.Copy( self.BulletData )
+				DisplayData.MuzzleVel = DisplayData.MuzzleVel * scale
+			end
+			text = text .. "\n" .. RoundData.cratetxt( DisplayData, self )
 		end
 
 		if ACE.Points.RoundFromBullet and ACE.Points.BaseRoundCost then

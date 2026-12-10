@@ -239,6 +239,13 @@ function ACE.Kinetic( Speed , Mass, LimitVel )
 		Energy.Momentum = Speed * Mass
 
 		local KE = (Mass * (Speed ^ ACE.KinFudgeFactor)) / 2000 + Energy.Momentum
+		-- Penetration effectiveness peaks at LimitVel and declines past it: kinetic energy
+		-- grows with speed, but excess velocity increasingly shatters and erodes the
+		-- penetrator instead of deepening the hole. Since energy scales faster than linear
+		-- in speed, the penalty is also what stops maximum propellant from being the
+		-- dominant answer to everything; the floor bounds the punishment at a tenth
+		-- of the raw energy. Because the curve is non-monotonic, a faster gun can
+		-- penetrate less than a slower one firing the same round.
 		Energy.Penetration = math.max(KE - (math.max(Speed - LimitVel, 0) ^ 2) / (LimitVel * 5) * (KE / 200) ^ 0.95, KE * 0.1)
 
 	return Energy

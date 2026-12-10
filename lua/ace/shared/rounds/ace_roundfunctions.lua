@@ -231,6 +231,58 @@ do
 
 	end
 
+	-- Kinetic penetration is a muzzle-velocity problem, and muzzle velocity is a
+	-- bore-length problem: the round data above is the pivot-length book value,
+	-- so a bare number misleads whenever the host gun is longer or shorter. For
+	-- length-scalable classes plot pen across the whole envelope instead, with
+	-- the pivot length marked as the length the text values are true at.
+	function ACE.PenLengthGraph( MuzzleVel, ProjMass, PenArea, LimitVel )
+
+		if not acemenupanel then return end
+
+		local Name = "PenLengthGraph"
+		local Graph = acemenupanel.CData[Name]
+
+		if not IsValid( Graph ) then
+			Graph = vgui.Create( "ACE_Graph" )
+			acemenupanel.CData[Name] = Graph
+			acemenupanel.CustomDisplay:AddItem( Graph )
+		end
+
+		local GunId = acemenupanel.AmmoData and acemenupanel.AmmoData["GunId"]
+		local Limits = GunId and ACE.GunScale and ACE.GunScale.Limits( GunId )
+
+		-- Caliber-only classes have no length axis to explore; the graph is
+		-- meaningless there, so it collapses instead of showing a flat line.
+		if not Limits or Limits.lenmin >= Limits.lenmax then
+			Graph:SetVisible( false )
+			return
+		end
+
+		Graph:SetVisible( true )
+		Graph:SetTall( 150 )
+		Graph:SetLegendVisible( false )
+		Graph:SetXLabel( "Bore length (menu values at pivot)" )
+		Graph:SetYLabel( "mm RHA" )
+		Graph:SetXFormat( function( L ) return "L/" .. math.Round( L, 1 ) end )
+
+		local BaseLen = Limits.baselen
+		local Exp, Min, Max = ACE.GunScale.MVLengthExp, ACE.GunScale.MVMin, ACE.GunScale.MVMax
+
+		local function PenAtLen( Len )
+			local Mod = math.Clamp( ( Len / BaseLen ) ^ Exp, Min, Max )
+			local Energy = ACE.Kinetic( MuzzleVel * Mod * 39.37, ProjMass, LimitVel )
+			return ACE.CalcPenetration( Energy, PenArea )
+		end
+
+		Graph:SetXRange( Limits.lenmin, Limits.lenmax )
+		Graph:SetYRange( 0, PenAtLen( Limits.lenmax ) * 1.08 )
+		Graph:Clear()
+		Graph:PlotFunction( "Penetration", Color( 25, 25, 25 ), PenAtLen, function( P ) return math.Round( P ) .. " mm" end )
+		Graph:PlotLimitLine( "pivot", true, BaseLen, Color( 230, 0, 0 ) )
+
+	end
+
 	function ACE.AmmoRangeStats( MuzzleVel, DragCoef, ProjMass, PenArea, LimitVel )
 
 		local Range	= {}
@@ -249,6 +301,8 @@ do
 		local ftext = table.concat(final_text)
 
 		acemenupanel:CPanelText("PenetrationDisplay", ftext .. "\nThe range data is an approximation and may not be entirely accurate.\n")
+
+		ACE.PenLengthGraph( MuzzleVel, ProjMass, PenArea, LimitVel )
 
 	end
 

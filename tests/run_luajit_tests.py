@@ -13,10 +13,34 @@ def main() -> int:
         print("luajit was not found on PATH", file=sys.stderr)
         return 2
 
-    tests = sorted((repo / "tests" / "lua").glob("*_selftest.lua"))
+    testdir = repo / "tests" / "lua"
+    tests = sorted(testdir.glob("*_selftest.lua")) + sorted(testdir.glob("*_integration.lua"))
     if not tests:
         print("no LuaJIT self-tests found", file=sys.stderr)
         return 2
+
+    # Compile-check the whole addon tree first. The self-tests only load the
+    # files their models need, so a syntax error in a server entity file can
+    # pass every suite while the entity is dead in-game. Wiremod E2 cores are
+    # excluded: their e2function headers are preprocessor DSL, not plain Lua.
+    excluded = (repo / "lua" / "entities" / "gmod_wire_expression2").resolve()
+    sources = [
+        path for path in sorted((repo / "lua").rglob("*.lua"))
+        if excluded not in path.resolve().parents
+    ]
+    listing = "\n".join(path.relative_to(repo).as_posix() for path in sources)
+    print("==> tests/lua/syntax_gate.lua", flush=True)
+    gate = subprocess.run(
+        [lua, str(testdir / "syntax_gate.lua")],
+        cwd=repo,
+        input=listing,
+        capture_output=True,
+        text=True,
+    )
+    sys.stdout.write(gate.stdout)
+    if gate.returncode != 0:
+        print("syntax gate failed; refusing to run model tests over uncompilable code", file=sys.stderr)
+        return 1
 
     failures = []
     for test in tests:

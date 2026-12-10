@@ -131,22 +131,72 @@ function PANEL:Init( )
 
 	for _,Class in pairs(self.GunClasses["GunClass"]) do
 
-		local SubNode = Guns:AddNode( Class.name or "No Name" , ItemIcon )
+		if Class.id ~= "BAL" then
 
+		local NodeName = Class.id == "AL" and "Autoloader" or ( Class.name or "No Name" )
+		local SubNode = Guns:AddNode( NodeName , ItemIcon )
+
+		-- Fully-scalable classes collapse into family entries (ACF-3 style): one
+		-- unified caliber/length UI per weapon line, each caliber resolving to
+		-- the nearest concrete def at spawn time. Classes made of distinct lines
+		-- (drum vs breech autoloaders, marked by `family` on the defs) get one
+		-- child node per line instead of a single merged entry.
+		local familyLines = ACE.GunScale and ACE.GunScale.Families( Class.id )
+		local famCover = 0
+		if familyLines then for _, f in ipairs( familyLines ) do famCover = famCover + #f.defs end end
+		local total = 0
 		for _, Ent in pairs(FinalContainer["Guns"]) do
-			if Ent.gunclass == Class.id then
+			if Ent.gunclass == Class.id then total = total + 1 end
+		end
 
-				local EndNode = SubNode:AddNode( Ent.name or "No Name")
-				EndNode.mytable = Ent
+		if famCover > 0 and famCover == total then
+			local function SetupFamilyNode( node, fam, displayName )
+				node.mytable = {
+					id       = fam.defs[1].id,
+					ent      = fam.defs[1].ent,
+					type     = "Guns",
+					name     = displayName,
+					model    = fam.defs[1].model,
+					class    = Class.id,
+					gunclass = Class.id,
+					family   = fam,
+					guicreate = function( _, Table ) ACE.GunFamilyGUICreate( Table ) end,
+					guiupdate = function() return end,
+				}
 
-				function EndNode:DoClick()
+				function node:DoClick()
 					RunConsoleCommand( "acemenu_type", self.mytable.type )
 					acemenupanel:UpdateDisplay( self.mytable )
 				end
+			end
 
-				EndNode.Icon:SetImage( "icon16/newspaper.png" )
+			if #familyLines == 1 then
+				SetupFamilyNode( SubNode, familyLines[1], Class.id == "AL" and "Autoloader" or ( Class.name or Class.id ) )
+			else
+				for _, fam in ipairs( familyLines ) do
+					local FamNode = SubNode:AddNode( fam.name )
+					SetupFamilyNode( FamNode, fam, fam.name )
+					FamNode.Icon:SetImage( "icon16/newspaper.png" )
+				end
+			end
+		else
+			for _, Ent in pairs(FinalContainer["Guns"]) do
+				if Ent.gunclass == Class.id then
+
+					local EndNode = SubNode:AddNode( Ent.name or "No Name")
+					EndNode.mytable = Ent
+
+					function EndNode:DoClick()
+						RunConsoleCommand( "acemenu_type", self.mytable.type )
+						acemenupanel:UpdateDisplay( self.mytable )
+					end
+
+					EndNode.Icon:SetImage( "icon16/newspaper.png" )
+				end
 			end
 		end
+		end
+
 	end
 
 	------------------- Missiles folder -------------------
@@ -1121,7 +1171,7 @@ do
 
 	end
 
-	function PANEL:AmmoSelect( Blacklist )
+	function PANEL:AmmoSelect( Blacklist, skipGunSelect )
 
 	if not acemenupanel.CustomDisplay then return end
 	if not Blacklist then Blacklist = {} end
@@ -1134,7 +1184,7 @@ do
 		acemenupanel.AmmoData["Type"]       = "Ammo"
 		acemenupanel.AmmoData["Classname"]  = Classes.GunClass["MG"]["name"]
 		acemenupanel.AmmoData["ClassData"]  = Classes.GunClass["MG"]["id"]
-		acemenupanel.AmmoData["Data"]       = ACFEnts["Guns"]["12.7mmMG"]["round"]
+		acemenupanel.AmmoData["Data"]       = ACE.GunScale.ResolveDef("12.7mmMG")["round"]
 	end
 
 	if not acemenupanel.AmmoPanelConfig then
@@ -1150,6 +1200,51 @@ do
 	end
 
 	local MainPanel = self
+
+	-- Gun keys belonging to a class, in stable order. Scalable classes carry
+	-- exactly one synthetic def keyed by the class letter.
+	local function ClassGunKeys( classId )
+		local keys = {}
+		for Key, Value in pairs( ACFEnts.Guns ) do
+			if classId == Value.gunclass then keys[#keys + 1] = Key end
+		end
+		table.sort( keys )
+		return keys
+	end
+
+	-- Selects a gun def for the crate: swaps the round data in and configures
+	-- the caliber slider. No attrib refresh -- the caller sequences that.
+	-- keepCal preserves a live caliber override; explicit user selections
+	-- pass false so a re-picked def starts at its base caliber.
+	local function SelectGunDef( gun, keepCal )
+		acemenupanel.AmmoData["Data"] = ACFEnts["Guns"][gun]["round"]
+		if not keepCal then acemenupanel.AmmoData["GunCalMM"] = nil end
+		MainPanel:UpdateGunCalSlider( gun )
+	end
+
+	-- A one-entry caliber dropdown carries no information. Scalable classes
+	-- always have a single def, so select it outright and hide the widget;
+	-- multi-def classes keep the dropdown as before. Reselecting the live
+	-- def keeps the caliber override, so the cranked value survives the
+	-- round-type switches that rebuild this panel.
+	local function AutoSelectSingleDef()
+		local keys = ClassGunKeys( acemenupanel.AmmoData["ClassData"] )
+		if #keys == 1 then
+			acemenupanel.CData.CaliberSelect:SetVisible( false )
+		elseif #keys > 1 then
+			-- Multi-def classes (bombs, ACF-3 imports) keep the dropdown, but
+			-- still need a selection or the slider and round data go stale.
+			acemenupanel.CData.CaliberSelect:SetVisible( true )
+			acemenupanel.CData.CaliberSelect:SetText( ACFEnts.Guns[keys[1]].id )
+		end
+		-- Reselect the live def when it belongs to this class (round-type
+		-- switches rebuild the panel); otherwise fall back to the first def.
+		local cur = acemenupanel.AmmoData["GunId"]
+		local pick = table.HasValue( keys, cur ) and cur or keys[1]
+		if pick then
+			SelectGunDef( pick, cur == pick )
+		end
+	end
 	local CrateNewCat = vgui.Create( "DCollapsibleCategory" )	-- Create a collapsible category
 	acemenupanel.CustomDisplay:AddItem(CrateNewCat)
 	CrateNewCat:SetLabel( "Crate Config" )						-- Set the name ( label )
@@ -1327,6 +1422,10 @@ do
 
 	end
 
+	-- Gunless round types (refill crates) skip the class/caliber controls:
+	-- their convert path ignores gun data, so the widgets would be dead weight.
+	if not skipGunSelect then
+
 	--===========================================================================================
 	-----Creating the gun Class display
 	--===========================================================================================
@@ -1367,6 +1466,8 @@ do
 
 		end
 
+		AutoSelectSingleDef()
+
 		MainPanel:UpdateAttribs()
 		MainPanel:UpdateAttribs() --Note : this is intentional
 	end
@@ -1392,7 +1493,7 @@ do
 
 	acemenupanel.CData.CaliberSelect.OnSelect = function( _ , _ , gun )
 
-		acemenupanel.AmmoData["Data"] = ACFEnts["Guns"][gun]["round"]
+		SelectGunDef( gun )
 		MainPanel:UpdateAttribs()
 		MainPanel:UpdateAttribs() --Note : this is intentional
 
@@ -1400,7 +1501,105 @@ do
 
 	acemenupanel.CustomDisplay:AddItem( acemenupanel.CData.CaliberSelect )
 
+	--===========================================================================================
+	-----Creating the scalable round caliber slider (only for scalable gun defs)
+	--===========================================================================================
+
+	acemenupanel.CData.GunCalSlider = vgui.Create( "DNumSlider", acemenupanel.CustomDisplay )
+	local GunCalSlider = acemenupanel.CData.GunCalSlider
+	GunCalSlider:SetText( "Round caliber (mm)" )
+	GunCalSlider:SetDark( true )
+	GunCalSlider:SetDecimals( 1 )
+	GunCalSlider:SetVisible( false )
+
+	GunCalSlider.OnValueChanged = function( _, val )
+		-- Same programmatic-change guard as AmmoSlider: SetMin/SetMax/SetValue
+		-- fire this handler while the slider is being configured.
+		-- One decimal is the slider's own precision; raw floats would leak
+		-- full-precision noise into the keyed ids that ride crates and dupes.
+		acemenupanel.AmmoData["GunCalMM"] = math.floor( val * 10 + 0.5 ) / 10
+		if GunCalSlider.ACEProgrammatic then return end
+
+		MainPanel:UpdateAmmoProxy()
+		MainPanel:UpdateAttribs()
 	end
+
+	acemenupanel.CustomDisplay:AddItem( GunCalSlider )
+
+	-- Configure the initial selection now that the slider exists; the
+	-- trailing guiupdate in the round's guicreate covers the refresh.
+	AutoSelectSingleDef()
+
+	end
+
+	end
+end
+
+--- Rebuilds acemenupanel.AmmoData["Data"] so .id resolves to the parameterized
+-- key ("120mmC@140") when a caliber override is active. This exists because
+-- every one of the ~20 round-type guiupdate functions reads Data.id directly
+-- and passes it into the networked acemenu_data1 string — rather than editing
+-- each round file, the proxy table intercepts the id in one place and the
+-- key flows downstream untouched.
+function PANEL:UpdateAmmoProxy()
+
+	local Data = acemenupanel.AmmoData["Data"]
+	local GunId = ( istable( Data ) and rawget( Data, "id" ) ) or acemenupanel.AmmoData["GunId"]
+	local Round = GunId and ACFEnts["Guns"][GunId] and ACFEnts["Guns"][GunId]["round"]
+	if not Round then return end
+
+	local Limits = ACE.GunScale and ACE.GunScale.Limits( GunId )
+	local CalMM = acemenupanel.AmmoData["GunCalMM"]
+
+	if not Limits or not CalMM or math.abs( CalMM - Limits.basecal * 10 ) < 0.05 then
+		acemenupanel.AmmoData["Data"] = Round
+		return
+	end
+
+	local Key = ACE.GunScale.Key( GunId, CalMM )
+	acemenupanel.AmmoData["Data"] = setmetatable( {}, {
+		__index = function( _, k )
+			if k == "id" then return Key end
+			return Round[k]
+		end
+	} )
+
+end
+
+--- Shows/configures the round-caliber slider for a selected gun def, or hides
+-- it when the def isn't scalable. Resets Data to the raw round table.
+function PANEL:UpdateGunCalSlider( gun )
+
+	local Slider = acemenupanel.CData and acemenupanel.CData.GunCalSlider
+	acemenupanel.AmmoData["GunId"] = gun
+
+	local Limits = ACE.GunScale and ACE.GunScale.Limits( gun )
+	if not Limits or not Slider then
+		if Slider then Slider:SetVisible( false ) end
+		acemenupanel.AmmoData["GunCalMM"] = nil
+		self:UpdateAmmoProxy()
+		return
+	end
+
+	-- Capture the override before configuring: SetMin/SetMax fire OnValueChanged,
+	-- and that handler writes straight into GunCalMM ahead of the programmatic
+	-- guard, so reading it afterwards would return clamp cascade junk.
+	-- A live caliber override wins over the base: panel rebuilds reconfigure
+	-- the slider without losing the cranked value.
+	local calMM = acemenupanel.AmmoData["GunCalMM"] or Limits.basecal * 10
+	Slider:SetText( string.format( "Caliber, mm (%g-%g)", Limits.calmin * 10, Limits.calmax * 10 ) )
+	Slider.ACEProgrammatic = true
+	Slider:SetMin( Limits.calmin * 10 )
+	Slider:SetMax( Limits.calmax * 10 )
+	Slider:SetValue( calMM )
+	Slider.ACEProgrammatic = false
+	-- Deterministic final state regardless of which cascade writes fired:
+	-- the override is whatever the slider actually displays after clamping.
+	acemenupanel.AmmoData["GunCalMM"] = Slider:GetValue()
+	Slider:SetVisible( true )
+
+	self:UpdateAmmoProxy()
+
 end
 
 function PANEL:AmmoSlider(Name, Value, Min, Max, Decimals, Title, Desc) --Variable name in the table, Value, Min value, Max Value, slider text title, slider decimeals, description text below slider

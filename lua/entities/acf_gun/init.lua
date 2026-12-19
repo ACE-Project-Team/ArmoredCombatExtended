@@ -218,27 +218,40 @@ do
 		HMG = true
 	}
 
-	--- Resolves a gun id plus optional spec suffix into everything the spawn
+	--- Resolves a gun id plus optional spec dimensions into everything the spawn
 	-- and in-place-update paths need. Centralized so both flows interpret
-	-- ids identically: key suffixes in the id, GunSpec from the tool, legacy
-	-- rewrites (BackComp), the alias chain, migration fallback and envelope
-	-- clamping. Resolution precedence: GunSpec wins over parameters embedded
-	-- in the id, which win over alias defaults.
+	-- ids identically: key suffixes in the id, explicit caliber/length from
+	-- the tool or duplicator, legacy rewrites (BackComp), the alias chain,
+	-- migration fallback and envelope clamping. Resolution precedence:
+	-- explicit dimensions win over parameters embedded in the id, which win
+	-- over alias defaults.
 	-- @return string|nil Id processed base id (after legacy rewrites)
 	-- @return table|nil Lookup resolved gun def
 	-- @return table|nil ClassData class table of the resolved gun
 	-- @return table|nil Limits scalability envelope, when scalable
 	-- @return table|nil Stats derived stats at the effective spec
 	-- @return number|nil CalMM effective caliber in millimeters
-	--- Resolves a gun id and optional dimension suffix to a def plus effective spec.
+	--- Resolves a gun id and optional dimensions to a def plus effective spec.
 -- @param Id string gun id: legacy ("120mmC"), keyed ("120mmC@140x55") or class pivot
--- @param GunSpec string|nil optional bare dimension suffix ("140x55") overriding the id's own
+-- @param SpecCal number|string|nil caliber in millimeters; composite spec strings
+--   ("140x55") are still accepted so dupes saved by early scalable builds keep pasting
+-- @param SpecLen number|nil bore length in calibers
 -- @param BackComp table|nil optional legacy rewrite map; explicit rewrites win over migration
 
 -- @return number|nil BoreLen effective bore length in calibers
-	function ACE.ResolveGunSpec(Id, GunSpec, BackComp)
-		-- Parameterized ids ("120mmC@140x55") arrive whole from dupes; the spawn
-		-- tool passes only the suffix through GunSpec ("140x55").
+	function ACE.ResolveGunSpec(Id, SpecCal, SpecLen, BackComp)
+		-- Parameterized ids ("120mmC@140x55") arrive whole from keyed dupes.
+		-- Composite spec strings are unpacked into plain dimensions up front;
+		-- everything below deals in numbers only.
+		if isstring( SpecCal ) then
+			local ParsedCal, ParsedLen = ACE.GunScale.ParseSpec( SpecCal )
+			SpecCal = tonumber( SpecCal ) or ParsedCal
+			SpecLen = tonumber( SpecLen ) or ParsedLen
+		else
+			SpecCal = tonumber( SpecCal )
+			SpecLen = tonumber( SpecLen )
+		end
+
 		local KeyCal, KeyLen
 		Id, KeyCal, KeyLen = ACE.GunScale.ParseKey(Id)
 
@@ -264,8 +277,7 @@ do
 		local Limits = ACE.GunScale.Limits(Lookup.id)
 		local CalMM, BoreLen
 		if Limits then
-			local OptCal, OptLen = ACE.GunScale.ParseSpec(GunSpec)
-			CalMM, BoreLen = ACE.GunScale.Normalize(Lookup.id, OptCal or KeyCal or AliasCalMM, OptLen or KeyLen or AliasLen)
+			CalMM, BoreLen = ACE.GunScale.Normalize(Lookup.id, SpecCal or KeyCal or AliasCalMM, SpecLen or KeyLen or AliasLen)
 		end
 
 		local Stats = ACE.GunScale.Stats(Lookup, CalMM and CalMM / 10, BoreLen)
@@ -278,15 +290,16 @@ do
 -- @param Pos Vector spawn position
 -- @param Angle Angle spawn angles
 -- @param Id string gun id; keyed forms ("120mmC@140x55") are honored
--- @param GunSpec string|nil optional dimension suffix overriding caliber/length
+-- @param SpecCal number|nil caliber in millimeters; nil keeps the id's own spec
+-- @param SpecLen number|nil bore length in calibers; nil keeps the id's own spec
 -- @return Entity|boolean the gun entity, or false when creation fails
 
-	function ACE.MakeGun(Owner, Pos, Angle, Id, GunSpec)
+	function ACE.MakeGun(Owner, Pos, Angle, Id, SpecCal, SpecLen)
 
 		local Gun = ents.Create("acf_gun")
 		if not IsValid(Gun) then return false end
 
-		local Id2, Lookup, ClassData, Limits, Stats, CalMM, BoreLen = ACE.ResolveGunSpec(Id, GunSpec, BackComp)
+		local Id2, Lookup, ClassData, Limits, Stats, CalMM, BoreLen = ACE.ResolveGunSpec(Id, SpecCal, SpecLen, BackComp)
 		if not Lookup then return false end
 		Id = Id2
 		local EffCal = Stats.caliber -- effective caliber in cm
@@ -331,8 +344,6 @@ do
 		Gun.ChamberLen     = Stats.chamberLen
 		Gun.PropLimit      = Stats.propLimit
 		Gun.GunScaleVec    = Stats.scale
-		Gun.GunSpec        = Limits and ACE.GunScale.SpecString(Id, CalMM, BoreLen) or nil
-		Gun.GunKey         = Limits and ACE.GunScale.Key(Lookup.id, CalMM, Limits.lenmin < Limits.lenmax and BoreLen or nil) or Id
 
 		Gun.noloaders	= ClassData.noloader or nil
 
@@ -392,7 +403,9 @@ do
 		Gun:SetNWString( "WireName", Limits and ACE.GunScale.DisplayName( Lookup, CalMM, BoreLen ) or Lookup.name )
 		Gun:SetNWString( "Class", Gun.Class )
 		Gun:SetNWString( "ID", Gun.Id )
-		Gun:SetNWString( "GunKey", Gun.GunKey )
+		-- BoreLength networks as 0 on guns without a scalable spec.
+		Gun:SetNWFloat( "CaliberMM", CalMM or Stats.caliber * 10 )
+		Gun:SetNWFloat( "BoreLength", BoreLen or 0 )
 		Gun:SetNWString( "Muzzleflash", Gun.Muzzleflash )
 		Gun:SetNWString( "Sound", Gun.Sound )
 		Gun:SetNWInt( "SoundPitch", Gun.SoundPitch )
@@ -489,8 +502,8 @@ do
 	end
 end
 
-list.Set( "ACFCvars", "acf_gun", {"id", "gunspec"} )
-duplicator.RegisterEntityClass("acf_gun", ACE.MakeGun, "Pos", "Angle", "Id", "GunSpec")
+list.Set( "ACFCvars", "acf_gun", {"id", "guncal", "gunlen"} )
+duplicator.RegisterEntityClass("acf_gun", ACE.MakeGun, "Pos", "Angle", "Id", "CaliberMM", "BoreLength")
 
 -- The acemenu tool's left-click update path (same-class entity under the
 -- crosshair) calls ENT:Update with the spawn argument table, player first.
@@ -501,7 +514,7 @@ ENT.CanUpdate = true
 -- guns the common case is not a model swap but a retune — same class, new
 -- caliber or bore length — so the entity rebuilds itself from the resolved
 -- spec exactly as it would at spawn, minus the spawn-only state.
--- @param ArgTable table { player, pos, angle, id, gunspec } as passed by the acemenu tool
+-- @param ArgTable table { player, pos, angle, id, guncal, gunlen } as passed by the acemenu tool
 -- @return boolean success
 -- @return string message
 function ENT:Update( ArgTable )
@@ -509,7 +522,8 @@ function ENT:Update( ArgTable )
 
 	local ply     = ArgTable[1]
 	local Id      = ArgTable[4]
-	local GunSpec = ArgTable[5]
+	local SpecCal = ArgTable[5]
+	local SpecLen = ArgTable[6]
 
 	if not IsValid( ply ) then return false, "No player" end
 	if not isstring( Id ) then return false, "No gun id" end
@@ -534,12 +548,9 @@ function ENT:Update( ArgTable )
 		end
 	end
 
-	-- Clean the input the way the tool convars deliver it.
-	if isstring( GunSpec ) and GunSpec == "" then GunSpec = nil end
-
 	-- Legacy rewrites, same table the spawn path uses.
 	local BackComp = ACE.BackCompGun or {}
-	local NewId, Lookup, ClassData, Limits, Stats, CalMM, BoreLen = ACE.ResolveGunSpec( Id, GunSpec, BackComp )
+	local NewId, Lookup, ClassData, Limits, Stats, CalMM, BoreLen = ACE.ResolveGunSpec( Id, SpecCal, SpecLen, BackComp )
 	if not Lookup then return false, "Unknown gun id" end
 
 	-- Quota categories must mirror the spawn path; the count registration
@@ -594,8 +605,6 @@ function ENT:Update( ArgTable )
 	self.ChamberLen      = Stats.chamberLen
 	self.PropLimit       = Stats.propLimit
 	self.GunScaleVec     = Stats.scale
-	self.GunSpec         = Limits and ACE.GunScale.SpecString( NewId, CalMM, BoreLen ) or nil
-	self.GunKey          = Limits and ACE.GunScale.Key( Lookup.id, CalMM, Limits.lenmin < Limits.lenmax and BoreLen or nil ) or NewId
 
 	self.noloaders       = ClassData.noloader or nil
 	self.Inaccuracy      = ClassData.spread
@@ -672,7 +681,8 @@ function ENT:Update( ArgTable )
 	self:SetNWString( "WireName", Limits and ACE.GunScale.DisplayName( Lookup, CalMM, BoreLen ) or Lookup.name )
 	self:SetNWString( "Class", self.Class )
 	self:SetNWString( "ID", self.Id )
-	self:SetNWString( "GunKey", self.GunKey )
+	self:SetNWFloat( "CaliberMM", CalMM or Stats.caliber * 10 )
+	self:SetNWFloat( "BoreLength", BoreLen or 0 )
 	self:SetNWString( "Muzzleflash", self.Muzzleflash )
 	self:SetNWString( "Sound", self.Sound )
 	self:SetNWInt( "SoundPitch", self.SoundPitch )

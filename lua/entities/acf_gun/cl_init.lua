@@ -164,20 +164,19 @@ function ACE.GunGUICreate( Table )
 	end
 
 	-- Scalable gun controls: caliber (mm) + bore length (calibers) sliders that
-	-- write the acemenu_gunspec spawn cvar. Live stats preview via GunScale.
+	-- write the acemenu_guncal/gunlen spawn cvars. Live stats preview via GunScale.
 	local ScaleLimits = ACE.GunScale and ACE.GunScale.Limits( Table.id )
 	if ScaleLimits and not ScaleLimits.hasbarrels then
 
-		-- Slider state starts at the class pivot; the current value of the
-		-- acemenu_gunspec convar (the spec suffix the tool will spawn with)
-		-- overrides it when the player already dialed something in.
+		-- Slider state starts at the class pivot; the current values of the
+		-- acemenu_guncal/gunlen convars (the dimensions the tool will spawn
+		-- with) override it when the player already dialed something in.
 		local GunScaleState = { cal = ScaleLimits.basecal * 10, len = ScaleLimits.baselen }
-		local CurSpec = GetConVar( "acemenu_gunspec" )
-		if CurSpec then
-			local c, l = ACE.GunScale.ParseSpec( CurSpec:GetString() )
-			if c then GunScaleState.cal = math.Clamp( c, ScaleLimits.calmin * 10, ScaleLimits.calmax * 10 ) end
-			if l then GunScaleState.len = math.Clamp( l, ScaleLimits.lenmin, ScaleLimits.lenmax ) end
-		end
+		local CalCvar, LenCvar = GetConVar( "acemenu_guncal" ), GetConVar( "acemenu_gunlen" )
+		local c = CalCvar and CalCvar:GetFloat() or 0
+		local l = LenCvar and LenCvar:GetFloat() or 0
+		if c > 0 then GunScaleState.cal = math.Clamp( c, ScaleLimits.calmin * 10, ScaleLimits.calmax * 10 ) end
+		if l > 0 then GunScaleState.len = math.Clamp( l, ScaleLimits.lenmin, ScaleLimits.lenmax ) end
 
 		acemenupanel:CPanelText("GunScaleTitle", "Scalable Configuration", "DermaDefaultBold")
 
@@ -185,7 +184,8 @@ function ACE.GunGUICreate( Table )
 			local cal, len = ACE.GunScale.Normalize( Table.id, GunScaleState.cal, GunScaleState.len )
 			GunScaleState.cal, GunScaleState.len = cal, len
 
-			RunConsoleCommand( "acemenu_gunspec", ACE.GunScale.SpecString( Table.id, cal, len ) )
+			RunConsoleCommand( "acemenu_guncal", tostring( cal ) )
+			RunConsoleCommand( "acemenu_gunlen", tostring( len ) )
 
 			local S = ACE.GunScale.Stats( Table, cal / 10, len )
 			acemenupanel.GunScaleVec = S.scale
@@ -234,7 +234,8 @@ function ACE.GunGUICreate( Table )
 		acemenupanel.GunScaleVec = nil
 		acemenupanel.GunScaleLen = nil
 		acemenupanel.GunScaleSplit = nil
-		RunConsoleCommand( "acemenu_gunspec", "" )
+		RunConsoleCommand( "acemenu_guncal", "" )
+		RunConsoleCommand( "acemenu_gunlen", "" )
 	end
 
 	acemenupanel.CustomDisplay:PerformLayout()
@@ -252,13 +253,12 @@ function ACE.GunFamilyGUICreate( Table )
 	local fam = Table.family
 	local GunScaleState = { cal = nil, len = nil }
 
-	local CurSpec = GetConVar( "acemenu_gunspec" )
 	local initDef = ACE.GunScale.ResolveFamilyDef( fam, fam.defs[1].caliber * 10 )
-	if CurSpec then
-		local c, l = ACE.GunScale.ParseSpec( CurSpec:GetString() )
-		if c then GunScaleState.cal = math.Clamp( c, fam.calmin * 10, fam.calmax * 10 ) end
-		if l then GunScaleState.len = math.Clamp( l, fam.lenmin, fam.lenmax ) end
-	end
+	local CalCvar, LenCvar = GetConVar( "acemenu_guncal" ), GetConVar( "acemenu_gunlen" )
+	local c = CalCvar and CalCvar:GetFloat() or 0
+	local l = LenCvar and LenCvar:GetFloat() or 0
+	if c > 0 then GunScaleState.cal = math.Clamp( c, fam.calmin * 10, fam.calmax * 10 ) end
+	if l > 0 then GunScaleState.len = math.Clamp( l, fam.lenmin, fam.lenmax ) end
 	GunScaleState.cal = GunScaleState.cal or ( initDef.caliber * 10 )
 	GunScaleState.len = GunScaleState.len or ACE.GunScale.Limits( initDef.id ).baselen
 
@@ -342,7 +342,8 @@ function ACE.GunFamilyGUICreate( Table )
 		GunScaleState.cal, GunScaleState.len = cal, len
 
 		RunConsoleCommand( "acemenu_id", Def.id )
-		RunConsoleCommand( "acemenu_gunspec", ACE.GunScale.SpecString( Def.id, cal, len ) )
+		RunConsoleCommand( "acemenu_guncal", tostring( cal ) )
+		RunConsoleCommand( "acemenu_gunlen", tostring( len ) )
 
 		local S = ACE.GunScale.Stats( Def, cal / 10, len )
 		acemenupanel.GunScaleVec = S.scale

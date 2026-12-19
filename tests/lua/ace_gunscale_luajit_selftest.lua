@@ -155,7 +155,6 @@ near(mlim.lenmax, mlim.baselen, 1e-9, "Cal-only lenmax locks to baselen")
 local mc, ml = GS.Normalize("120mmM", 140, 60)
 near(mc, 140, 1e-9, "Cal-only Normalize caliber")
 near(ml, mlim.baselen, 1e-9, "Cal-only Normalize len clamps to baselen")
-check(GS.SpecString("120mmM", 140, mlim.baselen) == "140", "Cal-only SpecString drops len")
 local pc, pl = GS.ParseSpec("140")
 check(pc == 140 and pl == nil, "ParseSpec cal-only suffix")
 local mst = GS.Stats(ACE.Weapons.Guns["120mmM"], 14, mlim.baselen)
@@ -253,11 +252,6 @@ check(s3f.scale.y == 1, "Length does not grow Y scale (jointless)")
 local sn = GS.Stats(ACE.Weapons.Guns["30mmHMG"], nil, nil)
 near(sn.mass, 180, 1e-6, "Non-scalable stats mass")
 near(sn.mvmod, 1, 1e-9, "Non-scalable stats mvmod")
-
--- SpecString -----------------------------------------------------------------
-check(GS.SpecString("120mmC", 120, 45) == "", "SpecString empty at base")
-check(GS.SpecString("120mmC", 140, 55) == "140x55", "SpecString scaled")
-check(GS.SpecString("30mmHMG", 30, 20) == "", "SpecString non-scalable")
 
 -- AmmoFits ------------------------------------------------------------------
 local gun = { Id = "30mmHMG", Class = "HMG", Caliber = 3.0 }

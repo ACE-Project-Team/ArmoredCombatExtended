@@ -149,11 +149,6 @@ check(close(lim.calmin, 3.7, 0.001), "cannon min caliber 3.7cm")
 local ncal = (GS.Normalize("C", 250, 45))
 check(close(ncal, 200, 0.001), "250mm request clamps to 200mm")
 
--- 8. SpecString round-trip contract: empty means the id's own default spec
-check(GS.SpecString("140mmC", 140, 45) == "", "alias-at-default SpecString empty (got '" .. GS.SpecString("140mmC", 140, 45) .. "')")
-check(GS.SpecString("140mmC", 120, 45) == "120x45", "alias-at-pivot SpecString explicit (got '" .. GS.SpecString("140mmC", 120, 45) .. "')")
-check(GS.SpecString("120mmC", 120, 45) == "", "pivot-alias at pivot stays empty (got '" .. GS.SpecString("120mmC", 120, 45) .. "')")
-
 -- 9. caliber-only classes: length axis locked
 local glm = GS.Limits("GL")
 check(glm.lenmin == glm.lenmax, "grenade launcher length axis locked")

@@ -21,8 +21,8 @@ local function makeTestOwner()
 	return owner
 end
 
-local function spawnGun( owner, pos, id, opts )
-	local gun = ACE.MakeGun( owner, pos, Angle( 0, 0, 0 ), id, opts )
+local function spawnGun( owner, pos, id, calMM, len )
+	local gun = ACE.MakeGun( owner, pos, Angle( 0, 0, 0 ), id, calMM, len )
 	-- Not expect(): helpers keep the file environment, where GLuaTest's
 	-- sandboxed expect global is not visible. assert errors are still
 	-- reported as test failures by the runner.
@@ -95,7 +95,8 @@ return {
 				expect( gun.ScalableSpec ).to.exist()
 				-- Identity scale keeps the stock hull: IsScalable stays unset.
 				expect( gun.IsScalable ).to.equal( nil )
-				expect( gun.GunSpec ).to.equal( "" )
+				expect( gun.CaliberMM ).to.equal( 120 )
+				expect( gun.BoreLength ).to.equal( 45 )
 				expect( gun.Muzzle ).to.exist()
 
 				gun:Remove()
@@ -106,7 +107,7 @@ return {
 			name = "spawns a scaled gun with effective stats",
 			func = function()
 				local owner = makeTestOwner()
-				local gun = spawnGun( owner, Vector( 0, 0, 64 ), "120mmC", "140x55" )
+				local gun = spawnGun( owner, Vector( 0, 0, 64 ), "120mmC", 140, 55 )
 
 				expect( gun.CaliberMM ).to.equal( 140 )
 				expect( gun.BoreLength ).to.equal( 55 )
@@ -121,8 +122,6 @@ return {
 				expect( gun.ScaleData.Split ).to.exist()
 				expect( gun.ScaleData.LenScale ).to.beGreaterThan( 1 )
 				expect( gun.TubeSplit ).to.equal( gun.ScaleData.Split )
-				expect( gun.GunSpec ).to.equal( "140x55" )
-				expect( gun.GunKey ).to.equal( "C@140x55" )
 				expect( gun.MuzVelMod ).to.beGreaterThan( 1 )
 				expect( gun.ChamberLen ).to.beGreaterThan( 110 )
 				expect( gun.Muzzle ).to.exist()
@@ -174,15 +173,13 @@ return {
 				-- Mortars scale caliber only: lenmin == lenmax == baselen.
 				expect( Limits.lenmin ).to.equal( Limits.lenmax )
 
-				local gun = spawnGun( owner, Vector( 0, 0, 64 ), "120mmM", "140" )
+				local gun = spawnGun( owner, Vector( 0, 0, 64 ), "120mmM", 140 )
 				expect( gun.CaliberMM ).to.equal( 140 )
 				expect( gun.BoreLength ).to.equal( Limits.baselen )
 				expect( gun.IsScalable ).to.equal( true )
 				expect( gun.ScaleData ).to.exist()
 				-- No barrel split: the whole model keeps a uniform scale.
 				expect( gun.ScaleData.Split ).to.equal( nil )
-				expect( gun.GunSpec ).to.equal( "140" )
-				expect( gun.GunKey ).to.equal( "MO@140" )
 
 				gun:Remove()
 				owner:Remove()
@@ -192,7 +189,7 @@ return {
 			name = "spawns a semiautocannon on the rebuilt rig",
 			func = function()
 				local owner = makeTestOwner()
-				local gun = spawnGun( owner, Vector( 0, 0, 64 ), "45mmSA", "50x55" )
+				local gun = spawnGun( owner, Vector( 0, 0, 64 ), "45mmSA", 50, 55 )
 
 				expect( gun.CaliberMM ).to.equal( 50 )
 				expect( gun.BoreLength ).to.equal( 55 )
@@ -200,8 +197,6 @@ return {
 				expect( gun.ScaleData ).to.exist()
 				expect( gun.ScaleData.Split ).to.exist()
 				expect( gun.ScaleData.Split.bore.x ).to.equal( 1 )
-				expect( gun.GunSpec ).to.equal( "50x55" )
-				expect( gun.GunKey ).to.equal( "SA@50x55" )
 
 				gun:Remove()
 				owner:Remove()
@@ -283,17 +278,32 @@ return {
 			name = "round-trips scale options through dupe fields",
 			func = function()
 				local owner = makeTestOwner()
-				local gun = spawnGun( owner, Vector( 0, 0, 64 ), "120mmC", "140x55" )
+				local gun = spawnGun( owner, Vector( 0, 0, 64 ), "120mmC", 140, 55 )
 
-				-- The duplicator stores GunSpec; pasting feeds it back to MakeGun.
-				expect( gun.GunSpec ).to.equal( "140x55" )
-				local clone = spawnGun( owner, Vector( 0, 128, 64 ), gun.Id, gun.GunSpec )
+				-- The duplicator captures the flat spec fields; pasting feeds
+				-- them back to MakeGun positionally.
+				local clone = spawnGun( owner, Vector( 0, 128, 64 ), gun.Id, gun.CaliberMM, gun.BoreLength )
 
 				expect( clone.CaliberMM ).to.equal( gun.CaliberMM )
 				expect( clone.BoreLength ).to.equal( gun.BoreLength )
 				expect( clone.Mass ).to.equal( gun.Mass )
 
 				clone:Remove()
+				gun:Remove()
+				owner:Remove()
+			end
+		},
+		{
+			name = "accepts composite spec strings from early scalable dupes",
+			func = function()
+				local owner = makeTestOwner()
+				-- Dupes saved before the numeric dupe fields carry the packed
+				-- suffix in the caliber argument position.
+				local gun = spawnGun( owner, Vector( 0, 0, 64 ), "120mmC", "140x55" )
+
+				expect( gun.CaliberMM ).to.equal( 140 )
+				expect( gun.BoreLength ).to.equal( 55 )
+
 				gun:Remove()
 				owner:Remove()
 			end

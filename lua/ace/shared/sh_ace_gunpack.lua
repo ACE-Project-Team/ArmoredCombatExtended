@@ -10,16 +10,18 @@
 		  (X) stretch on the tube plus a diminishing-returns muzzle velocity
 		  modifier.
 
-	Parameterized identities travel as key strings so one field carries both
-	parameters through the menu cvars, dupe data and crate RoundId:
+	Parameterized identities travel as key strings in the places that must
+	serialize them into one text field — legacy dupe data and crate RoundId:
 
 		"120mmC"          -> plain legacy id
 		"120mmC@140"      -> 140mm effective caliber, base bore length
 		"120mmC@140x55"   -> 140mm effective caliber, L55 bore
 
-	GunSpec (spawn tool cvar + dupe field) carries only the suffix part:
-	"140x55". Ammo crates carry the key in RoundId/BulletData.Id, so every
-	existing consumer that resolves a def table just needs ParseKey/ResolveDef.
+	Everywhere else the spec is plain numbers: the menu cvars, dupe spawn
+	data, entity fields and networked state all carry caliber and bore length
+	as separate values. Ammo crates carry the key in RoundId/BulletData.Id,
+	so every existing consumer that resolves a def table just needs
+	ParseKey/ResolveDef.
 
 	Definitions opt in via their class (or per-def override):
 
@@ -159,9 +161,8 @@ GunScale.BarrelJoints = {
 -- for example "120mmC@140x55" means: the gun whose base id is "120mmC", but
 -- bored out to 140mm with an L/55 barrel. The "x<length>" part is optional
 -- for classes without a length envelope. KEY_PATTERN splits such a key into
--- its pieces; OPTS_PATTERN parses just the parameter part ("140x55"), which
--- is what the duplicator stores in the GunSpec field and what the
--- acemenu_gunspec convar carries.
+-- its pieces; OPTS_PATTERN parses just the parameter part ("140x55"), the
+-- shape dupes saved by early scalable builds carry in their spawn data.
 local KEY_PATTERN  = "^(.-)@(%d+%.?%d*)x?(%d*%.?%d*)$"
 local OPTS_PATTERN = "^(%d+%.?%d*)x?(%d*%.?%d*)$"
 
@@ -193,9 +194,8 @@ function GunScale.Key( id, calMM, len )
 	return id .. "@" .. calMM .. ( len and ( "x" .. len ) or "" )
 end
 
---- Parses a GunSpec string — the bare parameter suffix without a base id
+--- Parses a bare parameter suffix without a base id
 -- ("140x55", or caliber-only "140"), returning nil for an empty string.
--- Named after the duplicator's GunSpec field whose format it parses.
 -- These functions live on ACE.GunScale (not as locals) because they are the
 -- public kernel API: entities, tools, starfall/e2 extensions and the spawn
 -- menu all call them from outside this file.
@@ -600,40 +600,6 @@ function GunScale.ApplyBarrelBones( ent, lenScale, split )
 	if muzz then
 		ent:ManipulateBonePosition( muzz, split.mdir * ( lenScale - 1 ) * split.tubelen )
 	end
-end
-
---- Formats the GunSpec suffix for a normalized pair, or "" when the pair is the
--- base spec (so unscaled guns produce byte-identical dupe data).
--- @param id string The id the entity stores — original alias included, since
---   the empty-string contract is defined against what pasting that id yields
--- @param calMM number Effective caliber in millimeters
--- @param len number Bore length in calibers
--- @return string
-function GunScale.SpecString( id, calMM, len )
-	local lim = GunScale.Limits( id )
-	if not lim or not calMM or not len then return "" end
-
-	-- The empty string must round-trip: it is only correct when the spec matches
-	-- what a bare paste of the id would produce. That default is the key suffix
-	-- embedded in the id, then the legacy alias spec, then the class pivot —
-	-- not just the pivot. A legacy gun dialed back to the pivot (170mmC at
-	-- 120mm L/45) still needs explicit options or the next paste restores the
-	-- alias dimensions.
-	local BaseId, KeyCal, KeyLen = GunScale.ParseKey( id )
-	local _, AliasCal, AliasLen = GunScale.ResolveSpec( BaseId )
-	local DefCal = ( KeyCal or AliasCal or lim.basecal * 10 )
-	local DefLen = ( KeyLen or AliasLen or lim.baselen )
-
-	if math.abs( calMM - DefCal ) < 0.05 and math.abs( len - DefLen ) < 0.5 then
-		return ""
-	end
-
-	-- Caliber-only guns get a length-free suffix ("140", parses as len=nil).
-	if lim.lenmin >= lim.lenmax then
-		return string.format( "%g", calMM )
-	end
-
-	return string.format( "%gx%g", calMM, len )
 end
 
 --- Resolves the muzzle attachment for the gun's current barrel/bodygroup state.

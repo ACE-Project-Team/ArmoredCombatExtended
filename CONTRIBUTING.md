@@ -36,6 +36,21 @@ function ACE.CalcPenetration( velocity, mass )
 Summary line, then `@param name type description` per argument and `@return type description`.
 Keep annotations truthful; document what you touch rather than backfilling everything.
 
+## Large-world coordinates
+
+ACE supports large-coordinate builds such as GMX through the engine's vector,
+trace, and networking surface rather than addon-specific `if gmx` branches.
+When writing position code:
+
+- Never hardcode the stock ±2^14 coordinate limit as a world boundary. Use
+  `ACE.GetWorldBounds()` for world lifetime checks. When the coordinate-space
+  limit itself is needed, read `MIN_COORD_FLOAT`/`MAX_COORD_FLOAT` with the
+  stock ±2^14 fallback. Never write those globals.
+- Send world positions with `net.WriteVector`/`net.ReadVector`; do not split them
+  into `net.WriteFloat` component triplets.
+- Prefer existing vector and trace APIs over custom position packing. Large-world
+  builds are responsible for making those stock APIs carry full precision.
+
 ## Testing
 
 | What | Command / where |

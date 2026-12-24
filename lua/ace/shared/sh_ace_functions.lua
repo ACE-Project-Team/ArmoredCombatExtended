@@ -1597,9 +1597,11 @@ if CLIENT then
 	end
 end
 
--- Get and cache the world bounds. Large-map binaries expose the coordinate
--- space through MIN_COORD_FLOAT/MAX_COORD_FLOAT (same convention ACF-3 reads);
--- on vanilla the map model bounds are the best available answer.
+--- Gets the cached world coordinate bounds.
+-- Large-map binaries expose the coordinate space through
+-- MIN_COORD_FLOAT/MAX_COORD_FLOAT (the convention ACF-3 reads); on vanilla
+-- the map model bounds are the best available answer.
+-- @return table World bounds with min and max Vector fields.
 function ACE.GetWorldBounds()
 	if not ACE.WorldBounds then
 		if MIN_COORD_FLOAT and MAX_COORD_FLOAT then

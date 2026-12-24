@@ -227,7 +227,9 @@ function EFFECT:ApplyMovement( Bullet, Index )
 	local WorldBounds = ACE.GetWorldBounds()
 	local WorldBoundsMax = WorldBounds.max
 	local WorldBoundsMin = WorldBounds.min
-	if (math.abs(setPos.x) > WorldBoundsMax.x) or (math.abs(setPos.y) > WorldBoundsMax.y) or (setPos.z < WorldBoundsMin.z) then
+	if setPos.x < WorldBoundsMin.x or setPos.x > WorldBoundsMax.x
+		or setPos.y < WorldBoundsMin.y or setPos.y > WorldBoundsMax.y
+		or setPos.z < WorldBoundsMin.z then
 		ACE.RemoveBulletClient( Bullet, Index )
 		return
 	end

@@ -51,6 +51,55 @@ When writing position code:
 - Prefer existing vector and trace APIs over custom position packing. Large-world
   builds are responsible for making those stock APIs carry full precision.
 
+## Large-world gameplay tuning
+
+Coordinate compatibility and gameplay balance are separate concerns. ACE's
+gameplay tuning is controlled by `ace_largeworld_mode`: `0` disables it, `1`
+enables it automatically when extended coordinates are active, and `2` forces it
+on for testing. Do not branch on a `gmx` table or use large-world mode for
+coordinate math; use it only to select balance data.
+
+Definitions may add a `largeworld` table containing large-world replacements for
+ordinary definition keys:
+
+```lua
+round = {
+    thrust = 10,
+    largeworld = {
+        thrust = 20,
+        irseekrange = 10000,
+    },
+}
+```
+
+Large-world values form their own precedence layer and are resolved before
+stock values: round override, weapon override, class override, then round,
+weapon, and class stock values. A class-level realistic default therefore
+applies even when the weapon has a compressed stock value; use a round- or
+weapon-level override when that munition needs a different realistic value.
+
+Overrides use the same units as the base key unless documented otherwise:
+
+| Key | Unit |
+| --- | --- |
+| `irseekrange`, `irheatrange`, `radarseekrange` | meters |
+| `terrainlookahead`, `wirelength` | meters |
+| search/tracking radar `maxrange`, `missilemaxrange`, `burnthrough` | meters |
+| search/tracking radar `inaccuracy` | positional error ratio (meters of error per meter of range) |
+| antimissile radar `range` | source units, matching its stock definition |
+| gun-class `spread` | degrees |
+| tracking radar `offborefactor` | dimensionless multiplier |
+
+Prefer source-backed real-world values where they are available, with a concise
+source citation in an inline comment. When sources publish performance outcomes
+but not the parameters ACE needs, effective values may be derived from those
+outcomes; identify them as fits or derived values and cite the performance
+anchors used. Do not present derived values as directly published specifications.
+When neither a source nor a defensible derivation exists, omit the override
+rather than inventing one. Stock behavior must remain unchanged when large-world
+tuning is disabled. Overrides are generally read when an entity is spawned or a
+missile is launched; changing the mode does not retrofit existing entities.
+
 ## Testing
 
 | What | Command / where |

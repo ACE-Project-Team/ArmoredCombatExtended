@@ -3,6 +3,37 @@ AddCSLuaFile()
 
 local GunsTable = ACE.Weapons.Guns
 
+local function ResolveLargeWorldActive()
+	return ACE.IsLargeWorldActive and ACE.IsLargeWorldActive() or false
+end
+
+local function GetLargeWorldOverride(data, val, largeWorldActive)
+	if type(data) ~= "table" then return nil end
+	if not largeWorldActive then return nil end
+
+	local largeWorld = data.largeworld
+	if type(largeWorld) == "table" then
+		return largeWorld[val]
+	end
+
+	return nil
+end
+
+--- Resolves a definition value, preferring its large-world override when active.
+-- Definitions may provide a largeworld table with source-backed realistic
+-- values while preserving the stock-map values for normal servers.
+-- @param data table Definition table to read.
+-- @param val string Value key to resolve.
+-- @return any Resolved definition value.
+function ACE.GetLargeWorldValue(data, val)
+	if type(data) ~= "table" then return nil end
+
+	local override = GetLargeWorldOverride(data, val, ResolveLargeWorldActive())
+	if override ~= nil then return override end
+
+	return data[val]
+end
+
 function ACE.GetGunValue(bdata, val)
 
 	bdata = (type(bdata) == "table" and bdata.Id) or bdata
@@ -12,8 +43,22 @@ function ACE.GetGunValue(bdata, val)
 
 	if class then
 		local ret
+		local gunClass = ACE.Classes.GunClass[class.gunclass]
+		local largeWorldActive = ResolveLargeWorldActive()
 
 		if class.round then
+			ret = GetLargeWorldOverride(class.round, val, largeWorldActive)
+		end
+
+		if ret == nil then
+			ret = GetLargeWorldOverride(class, val, largeWorldActive)
+		end
+
+		if ret == nil then
+			ret = GetLargeWorldOverride(gunClass, val, largeWorldActive)
+		end
+
+		if ret == nil and class.round then
 			ret = class.round[val]
 		end
 
@@ -21,16 +66,11 @@ function ACE.GetGunValue(bdata, val)
 			ret = class[val]
 		end
 
-		if ret ~= nil then
-			return ret
-		else
-			local classes = ACE.Classes.GunClass
-			class = classes[class.gunclass]
-
-			if class then
-				return class[val]
-			end
+		if ret == nil and gunClass then
+			ret = gunClass[val]
 		end
+
+		return ret
 	end
 
 end
@@ -47,20 +87,26 @@ function ACE.GetRackValue(rdata, val)
 	local class = guns[rdata]
 
 	if class then
-		if class[val] ~= nil then
-			return class[val]
-		else
-			local classes = ACE.Classes.Rack
-			class = classes[class.gunclass]
+		local rackClass = ACE.Classes.Rack[class.gunclass]
+		local largeWorldActive = ResolveLargeWorldActive()
+		local ret = GetLargeWorldOverride(class, val, largeWorldActive)
 
-			if class then
-				return class[val]
-			end
+		if ret == nil then
+			ret = GetLargeWorldOverride(rackClass, val, largeWorldActive)
 		end
+
+		if ret == nil then
+			ret = class[val]
+		end
+
+		if ret == nil and rackClass then
+			ret = rackClass[val]
+		end
+
+		return ret
 	end
 
 end
-
 
 
 

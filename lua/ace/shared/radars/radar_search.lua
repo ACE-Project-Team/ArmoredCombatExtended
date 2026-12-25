@@ -22,6 +22,11 @@ ACE.DefineTrackRadar("Large-SEARCH", {
 	weight		= 1400,
 	viewcone	= 360 / 2,				--sets the horizontal search cone of the radar in degrees. 360/4 is 90 deg/s scanning
 	burnthrough = 600,					--Maximum burnthrough range. 800 means the radar will burn-through at 800m
+	largeworld	= {
+		maxrange			= 250000, -- Upper favorable-condition aircraft/search band for TRML-4D/96L6-class public analogues.
+		missilemaxrange	= 70000, -- Upper favorable-condition missile/rocket detection band; not a guaranteed engagement range.
+		inaccuracy		= 0.004, -- Derived 0.23 degree angular-error archetype, not a cited statistic.
+	},
 	powerid		= 4,					--Power ranking of radar for RWR identification
 	animspeed = 1,
 	acepoints = 1500 --In current system roughly amounts to ~1000pts
@@ -37,6 +42,11 @@ ACE.DefineTrackRadar("Medium-SEARCH", {
 	weight		= 700,
 	viewcone	= 360 / 4,				--sets the cone of this radar in degrees. this represents the half of the total cone, so 15 means 30 degrees in total
 	burnthrough = 400,					--Maximum burnthrough range. 500 means the radar will burn-through at 500m
+	largeworld	= {
+		maxrange		= 120000, -- Upper favorable-condition aircraft/search band for Giraffe AMB/Sentinel-class public analogues.
+		missilemaxrange	= 30000, -- Upper favorable-condition missile/rocket detection band; not a guaranteed engagement range.
+		inaccuracy		= 0.006, -- Derived 0.34 degree angular-error archetype, not a cited statistic.
+	},
 	powerid		= 5,					--Power ranking of radar for RWR identification
 	animspeed = 0.375,
 	acepoints = 600 --In current system roughly amounts to ~400pts
@@ -52,6 +62,11 @@ ACE.DefineTrackRadar("Small-SEARCH", { --Does not burn through.
 	weight		= 180,
 	viewcone	= 360 / 7,				--sets the cone of this radar in degrees. this represents the half of the total cone, so 15 means 30 degrees in total
 	burnthrough = 0,					--Will not burn through.
+	largeworld	= {
+		maxrange		= 50000, -- Upper favorable-condition aircraft/search band for Giraffe 1X/ELM-2026B-class public analogues.
+		missilemaxrange	= 15000, -- Upper favorable-condition missile/rocket detection band; not a guaranteed engagement range.
+		inaccuracy		= 0.01, -- Derived 0.57 degree angular-error archetype, not a cited statistic.
+	},
 	powerid		= 6,					--Power ranking of radar for RWR identification
 	animspeed = 0.28,
 	acepoints = 300 --In current system roughly amounts to ~200pts
@@ -70,7 +85,12 @@ ACE.DefineTrackRadar("Small-SEARCH-Omni", { --Does not burn through.
 	powerid		= 6,					--Power ranking of radar for RWR identification
 	animspeed = 8,
 	acepoints = 600, --In current system roughly amounts to ~400pts
-	maxrange = 75 --Max range of radar in meters
+	maxrange = 75, --Max range of radar in meters
+	largeworld	= {
+		maxrange		= 25000, -- Upper favorable-condition aircraft band for a compact point-defence radar.
+		missilemaxrange	= 6000, -- Upper end of the 3-6 km small point-defence missile band anchored by RADA aCHR.
+		inaccuracy		= 0.01, -- Derived 0.57 degree angular-error archetype, not a cited statistic.
+	}
 } )
 
 --Base inaccuracy of radars is 0.02 meters per every meter range.

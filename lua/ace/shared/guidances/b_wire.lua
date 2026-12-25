@@ -36,6 +36,10 @@ function this:Configure(missile)
 
 	self.WireSnapped = false
 
+	local UnitsPerMeter = 39.37
+	local wireLength = ACE.GetGunValue(missile.BulletData, "wirelength")
+	self.WireLength = wireLength and (wireLength * UnitsPerMeter) ^ 2 or this.WireLength
+
 		--For some reason this configuration is executing in the other guidances.
 		if self.Name == "Wire" and IsValid(missile) then
 			local launcher = missile.Launcher

@@ -246,7 +246,7 @@ do
 
 		Gun.noloaders	= ClassData.noloader or nil
 
-		Gun.Inaccuracy = ClassData.spread
+		Gun.Inaccuracy = ACE.GetLargeWorldValue(ClassData, "spread")
 
 		if not GunnerExcluded and (Gun.Caliber * 10) > ACE.LargeGunsThreshold and ACE.LargeGunsRequireGunners ~= 0 then --If the caliber is large enough it requires a gunner.
 			Gun.RequiresGunner = true

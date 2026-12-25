@@ -64,6 +64,19 @@ ACE.DefineGun("FIM-92 SAM", {								-- id
 		inertialcapable		= true,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		datalink			= true,
 		predictiondelay		= 0.25,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Effective fit to the public Stinger sequence: 9 m safe coast, Mach 2.2 after 2 s of flight-motor burn, 4.8 km effective range, and 15-19 s self-destruct (FM 44-18-1; US Army LAAD handbook).
+			launchkick			= 20,
+			boostacceleration	= 393,
+			boostertime			= 2,
+			boostdelay			= 0.45,
+			thrust				= 83,
+			burntime			= 3, -- Sustainer duration is an ACE-model fit; public sources do not give a burn time.
+			fusetime			= 14.55, -- 17 s total flight time after ACE resets its timer at boost completion.
+			irseekrange			= 4800,
+			irheatrange			= 7000, -- ACE heat-model fit for a fast jet to remain detectable near effective range; not a published seeker specification.
+		},
 	},
 
 	ent        = "acf_missile_to_rack",					-- A workaround ent which spawns an appropriate rack for the missile.

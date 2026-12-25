@@ -16,6 +16,9 @@ ACE.DefineRadar("SmallDIR-AM", {
 	class		= "DIR-AM",
 	weight		= 50,
 	viewcone	= 45, -- half of the total cone.  'viewcone = 30' means 60 degs total viewcone.
+	largeworld	= {
+		range	= 157480, -- 4 km in source units; RADA aCHR maximum direct-attack rocket/missile detection range under favorable conditions.
+	},
 	acepoints = 120
 } )
 
@@ -28,6 +31,9 @@ ACE.DefineRadar("MediumDIR-AM", {
 	class		= "DIR-AM",
 	weight		= 200,
 	viewcone	= 60, -- half of the total cone.  'viewcone = 30' means 60 degs total viewcone.
+	largeworld	= {
+		range	= 551181, -- 14 km in source units; RADA ieMHR maximum direct-attack rocket/missile detection range under favorable conditions.
+	},
 	acepoints = 200
 } )
 
@@ -40,5 +46,8 @@ ACE.DefineRadar("LargeDIR-AM", {
 	class		= "DIR-AM",
 	weight		= 300,
 	viewcone	= 90, -- half of the total cone.  'viewcone = 30' means 60 degs total viewcone.
+	largeworld	= {
+		range	= 944882, -- 24 km in source units; RADA exMHR maximum direct-attack rocket/missile detection range under favorable conditions.
+	},
 	acepoints = 280
 } )

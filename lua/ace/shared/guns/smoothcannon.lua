@@ -2,6 +2,9 @@
 ACE.DefineGunClass("SBC", {
 	type = "Gun",
 	spread = 0.12,
+	largeworld = {
+		spread = 0.135, -- Fit to Nammo 120mm <0.30 NATO mil sigma-type dispersion; ACE cone radius is 2 sigma before the FS-round multiplier.
+	},
 	name = "Smooth-Bore Cannon",
 	desc = ACE.Translation.GunClasses[15],
 	muzzleflash = "C",

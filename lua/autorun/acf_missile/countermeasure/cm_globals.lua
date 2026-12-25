@@ -87,16 +87,25 @@ end
 
 
 
-function ACE.Missile_GetMissilesInCone(radar, dir, degs)
+--- Returns active missiles inside a cone with unobstructed line of sight.
+-- @param radar Entity Radar entity used as the trace origin and filter.
+-- @param dir Vector Cone forward direction.
+-- @param degs number Cone angle in degrees.
+-- @param range number Optional maximum range in source units.
+-- @return table Detected missile entities.
+function ACE.Missile_GetMissilesInCone(radar, dir, degs, range)
 
 	local ret = {}
 	local pos = radar:LocalToWorld(radar:OBBCenter())
+	local rangeSqr = range and range * range or math.huge
 
 	for missile in pairs(ACE.ActiveMissiles) do
 
 		if not IsValid(missile) then continue end
 
 		local missilePos = missile:GetPos()
+
+		if pos:DistToSqr(missilePos) > rangeSqr then continue end
 
 		local traceData = {
 			start = pos,

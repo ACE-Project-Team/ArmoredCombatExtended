@@ -37,6 +37,9 @@ this.MinimumDistance = 200  -- ~5m
 -- Maximum distance for a target to be considered.
 this.MaximumDistance = 20000
 
+-- Maximum heat-detection distance in source units.
+this.HeatRange = 47244
+
 this.LargestDist = 0
 
 this.TopAttackFactor = 1
@@ -61,6 +64,13 @@ function this:Configure(missile)
 	--self.SeekSensitivity	= ACE_GetGunValue(missile.BulletData, "seeksensitivity") or this.SeekSensitivity
 	self.HasIRCCM	= ACE.GetGunValue(missile.BulletData, "irccm") or this.HasIRCCM
 	self.seekReduction	= ACE.GetGunValue(missile.BulletData, "seekreduction") or 1
+
+	local UnitsPerMeter = 39.3701
+	local seekRange = ACE.GetGunValue(missile.BulletData, "irseekrange")
+	local heatRange = ACE.GetGunValue(missile.BulletData, "irheatrange")
+
+	self.MaximumDistance = seekRange and seekRange * UnitsPerMeter or this.MaximumDistance
+	self.HeatRange = heatRange and heatRange * UnitsPerMeter or this.HeatRange
 
 	--print("CEent")
 	--for i, ent in ipairs(ACE.contraptionEnts) do
@@ -301,7 +311,7 @@ function this:AcquireLock(missile)
 		--0.75x heat @ 300m
 		--1.0x heat @ 0m
 
-		local HeatMulFromDist = 1 - math.min(dist / 47244, 1) --39.37 * 1200 = 47244
+		local HeatMulFromDist = 1 - math.min(dist / self.HeatRange, 1)
 		Heat = Heat * HeatMulFromDist
 
 		--Skip if not Hotter than AmbientTemp in deg C.

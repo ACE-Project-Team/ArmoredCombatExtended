@@ -5,6 +5,9 @@ do
 	ACE.DefineGunClass("AC", {
 		type = "Gun",
 		spread = 0.15,
+		largeworld = {
+			spread = 0.098, -- Derived from MIL-PRF-71140 M793 dispersion limit (0.87 NATO mil horizontal/vertical sigma from an M242 at 100 spm); ACE uniform cone radius is 2 sigma.
+		},
 		name = "Autocannon",
 		desc = ACE.Translation.GunClasses[2],
 		muzzleflash = "AC",

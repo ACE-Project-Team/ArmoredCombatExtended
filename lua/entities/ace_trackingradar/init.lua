@@ -94,8 +94,11 @@ function ACE.MakeTrackingRadar(Owner, Pos, Angle, Id)
 	Radar.InaccuracyMul = (0.035 * (Radar.ICone / 15) ^ 2) * 0.2
 	Radar.DPLRFAC = 65 - (Radar.ICone / 2)
 
-	Radar.OffBoreInaccFactor = radar.offborefactor
-	Radar.Burnthrough = radar.burnthrough
+	Radar.OffBoreInaccFactor = ACE.GetLargeWorldValue(radar, "offborefactor")
+	Radar.Burnthrough = ACE.GetLargeWorldValue(radar, "burnthrough")
+	Radar.MaxRange = ACE.GetLargeWorldValue(radar, "maxrange") or math.huge
+	Radar.MissileMaxRange = ACE.GetLargeWorldValue(radar, "missilemaxrange") or Radar.MaxRange
+	Radar.RadarInaccuracy = ACE.GetLargeWorldValue(radar, "inaccuracy") or 0.01
 
 	SetConeParameters(Radar)
 
@@ -294,7 +297,7 @@ function ENT:ScanForContraptions()
 
 
 	--Inaccuracy of radar per meter of range.
-	local BaseRadInaccuracy = 0.01 * 39.37 --0.01 meters per every meter. 4 meters @ 400m. 8 meters @ 100m.
+	local BaseRadInaccuracy = self.RadarInaccuracy * 39.37
 
 
 	local CounterMeasures = ACE.Missile_GetFlaresInCone(SelfPos, SelfForward, self.Cone * 2)
@@ -310,6 +313,8 @@ function ENT:ScanForContraptions()
 			local AngleFromTarget = GetAngleBetweenVectors(DirectionToTarget, SelfForward)
 			local Owner = Base:CPPIGetOwner()
 			BaseDistance = BaseDistance / 39.3701 --Used to normalize vector. Convert to meters for other calcs
+
+			if BaseDistance > self.MaxRange then continue end
 
 			LOSTraceData.start = SelfPos
 			LOSTraceData.endpos = BasePos
@@ -412,6 +417,8 @@ function ENT:ScanForContraptions()
 				local AngleFromTarget = GetAngleBetweenVectors(DirectionToTarget, SelfForward)
 				local Owner = Missile:CPPIGetOwner()
 				MissileDistance = MissileDistance / 39.3701 --Used to normalize vector. Convert to meters for other calcs
+
+				if MissileDistance > self.MissileMaxRange then continue end
 
 				LOSTraceData.start = SelfPos
 				LOSTraceData.endpos = MissilePos

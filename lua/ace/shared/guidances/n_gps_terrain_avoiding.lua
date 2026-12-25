@@ -20,6 +20,9 @@ this.FirstGuidance = true
 
 this.TPos = Vector(0,0,0)
 
+-- Terrain lookahead distance in source units.
+this.TerrainLookahead = 31500
+
 
 function this:Init()
 
@@ -33,6 +36,10 @@ function this:Configure(missile)
 	self:super().Configure(self, missile)
 
 	self.FirstGuidance = true
+
+	local UnitsPerMeter = 39.3701
+	local lookahead = ACE.GetGunValue(missile.BulletData, "terrainlookahead")
+	self.TerrainLookahead = lookahead and lookahead * UnitsPerMeter or this.TerrainLookahead
 
 end
 
@@ -73,8 +80,7 @@ function this:GetGuidance(missile)
 	--local Difpos = (MPos-self.TPos)
 	local NoZDif = Vector(Difpos.x,Difpos.y,0):GetNormalized()
 
-	-- 39.37 * 800 = 393.7
-	local Aheaddistance = 31500
+	local Aheaddistance = self.TerrainLookahead
 
 	--local FLLength = missile.Flight:Length()
 

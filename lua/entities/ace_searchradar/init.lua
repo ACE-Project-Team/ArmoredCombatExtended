@@ -83,7 +83,8 @@ function ACE.MakeSearchRadar(Owner, Pos, Angle, Id)
 	Radar.ACFName  = radar.name
 	Radar.ICone    = radar.viewcone	--Note: intentional. --Recorded initial cone
 	Radar.Cone     = Radar.ICone
-	Radar.MaxRange = radar.maxrange or math.huge	--Defines max search range of radar. Here as needed.
+	Radar.MaxRange = ACE.GetLargeWorldValue(radar, "maxrange") or math.huge	--Defines max search range of radar. Here as needed.
+	Radar.MissileMaxRange = ACE.GetLargeWorldValue(radar, "missilemaxrange") or Radar.MaxRange
 	Radar.PowerID     = radar.powerid
 	Radar.AnimationRate     = radar.animspeed
 	Radar.ACEPoints		= radar.acepoints or 0.9
@@ -91,7 +92,8 @@ function ACE.MakeSearchRadar(Owner, Pos, Angle, Id)
 	Radar.InaccuracyMul          = (0.035 * (Radar.ICone / 15) ^ 2) * 0.2
 	Radar.DPLRFAC                = 65 - (Radar.ICone / 2)
 
-	Radar.Burnthrough = radar.burnthrough
+	Radar.Burnthrough = ACE.GetLargeWorldValue(radar, "burnthrough")
+	Radar.RadarInaccuracy = ACE.GetLargeWorldValue(radar, "inaccuracy") or 0.02
 
 	SetConeParameters( Radar )
 
@@ -311,7 +313,7 @@ function ENT:Think()
 		GCTraceData.maxs = Vector(ConeClutterSize, ConeClutterSize, ConeClutterSize)
 
 		--Inaccuracy of radar per meter of range.
-		local BaseRadInaccuracy = 0.02 * 39.37 --0.02 meters per every meter. 8 meters @ 400m. 16 meters @ 100m.
+		local BaseRadInaccuracy = self.RadarInaccuracy * 39.37
 
 		local CounterMeasures = ACE.Missile_GetFlaresInCone(SelfPos, SelfForward, self.Cone * 2)
 		local CMCount = table.Count(CounterMeasures)
@@ -430,7 +432,7 @@ function ENT:Think()
 					local Owner = Missile:CPPIGetOwner()
 					MissileDistance = MissileDistance / 39.3701 --Used to normalize vector. Convert to meters for other calcs
 
-					if MissileDistance > self.MaxRange then continue end --Exceeded max range of radar
+					if MissileDistance > self.MissileMaxRange then continue end --Exceeded max range of radar
 
 					LOSTraceData.start = SelfPos
 					LOSTraceData.endpos = MissilePos

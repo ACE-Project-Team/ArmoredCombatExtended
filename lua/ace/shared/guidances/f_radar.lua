@@ -33,6 +33,9 @@ this.HasIRCCM = false
 -- Minimum distance for a target to be considered
 this.MinimumDistance = 393.7	--10m
 
+-- Maximum onboard seeker distance. Unlimited unless the munition defines one.
+this.MaximumDistance = math.huge
+
 this.desc = "Guidance package that uses forward looking radar to track the target. Weakened by ground clutter. Can be defeated by notching or using chaff. Fire and forget."
 
 --Multiplier for the ground clutter effect.
@@ -53,6 +56,10 @@ function this:Configure(missile)
 	self.GCMultiplier	= ACE.GetGunValue(missile.BulletData, "groundclutterfactor") or this.GCMultiplier
 	self.HasIRCCM	= ACE.GetGunValue(missile.BulletData, "irccm") or this.HasIRCCM
 	self.seekReduction	= ACE.GetGunValue(missile.BulletData, "seekreduction") or 1
+
+	local UnitsPerMeter = 39.3701
+	local seekRange = ACE.GetGunValue(missile.BulletData, "radarseekrange")
+	self.MaximumDistance = seekRange and seekRange * UnitsPerMeter or this.MaximumDistance
 end
 
 --TODO: still a bit messy, refactor this so we can check if a flare exits the viewcone too.
@@ -175,6 +182,7 @@ function this:GetWhitelistedEntsInCone(missile)
 
 			-- skip any ent outside of minimun distance
 			if dist < self.MinimumDistance and ACE.CurTime < (missile.ActivationTime or math.huge) + 0.5 then continue end --Disables the minimum distance check after a missile has existed for more than a second
+			if dist > self.MaximumDistance then continue end
 
 
 				local LOSdata = {}
@@ -228,6 +236,7 @@ function this:GetWhitelistedEntsInCone(missile)
 			
 			-- skip any ent outside of minimun distance
 			if dist < self.MinimumDistance and ACE.CurTime < (missile.ActivationTime or math.huge) + 0.5 then continue end --Disables the minimum distance check after a missile has existed for more than a second
+			if dist > self.MaximumDistance then continue end
 
 			local LOSdata = {}
 			LOSdata.start			= missilePos

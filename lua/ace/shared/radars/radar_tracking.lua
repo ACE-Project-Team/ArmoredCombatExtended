@@ -23,6 +23,11 @@ ACE.DefineTrackRadar("Large-TRACK", {
 	viewcone	= 15,				--sets the cone of this radar in degrees. this represents half of the total cone, so 15 means 30 degrees in total.
 	offborefactor = 5,				--Largest multiplier for radar inaccuracy when targets are at the very edge of the radar cone. 5x means 5x inaccuracy at the max cone angle of the radar.
 	burnthrough = 400,				--Maximum burnthrough range. 400 means the radar will burn-through at 400m when the radar is set to a 5 degree cone.
+	largeworld	= {
+		maxrange		= 300000, -- Upper favorable-condition acquisition band for 30N6/Tomb Stone-class public analogues.
+		missilemaxrange	= 100000, -- Upper favorable-condition missile-sized track band; not a guaranteed engagement range.
+		inaccuracy		= 0.001, -- Derived 0.06 degree angular-error archetype, not a cited statistic.
+	},
 	powerid		= 1,				--Power ranking of radar for RWR identification
 	acepoints = 770 --In current system roughly amounts to ~500pts
 } )
@@ -38,6 +43,11 @@ ACE.DefineTrackRadar("Medium-TRACK", {
 	viewcone	= 8,				--sets the cone of this radar in degrees. this represents half of the total cone, so 15 means 30 degrees in total
 	offborefactor = 10,				--Largest multiplier for radar inaccuracy when targets are at the very edge of the radar cone. 5x means 5x inaccuracy at the max cone angle of the radar.
 	burnthrough = 250,				--Maximum burnthrough range. 250 means the radar will burn-through at 250m when the radar is set to a 5 degree cone.
+	largeworld	= {
+		maxrange		= 80000, -- Upper favorable-condition acquisition band for Dog Ear/Straight Flush-class public analogues.
+		missilemaxrange	= 25000, -- Upper favorable-condition missile-sized track band; not a guaranteed engagement range.
+		inaccuracy		= 0.002, -- Derived 0.11 degree angular-error archetype, not a cited statistic.
+	},
 	powerid		= 2,				--Power ranking of radar for RWR identification
 	acepoints = 540 --In current system roughly amounts to ~350pts
 } )
@@ -53,6 +63,11 @@ ACE.DefineTrackRadar("Small-TRACK", { --Does not burn through.
 	viewcone	= 4,				--sets the cone of this radar in degrees. this represents half of the total cone, so 15 means 30 degrees in total
 	offborefactor = 2.5,				--Largest multiplier for radar inaccuracy when targets are at the very edge of the radar cone. 5x means 5x inaccuracy at the max cone angle of the radar.
 	burnthrough = 0,				--Will not burn through.
+	largeworld	= {
+		maxrange		= 25000, -- Upper favorable-condition acquisition band for Tor-class compact tracker public analogues.
+		missilemaxrange	= 10000, -- Upper favorable-condition missile-sized track band; not a guaranteed engagement range.
+		inaccuracy		= 0.004, -- Derived 0.23 degree angular-error archetype, not a cited statistic.
+	},
 	powerid		= 3,				--Power ranking of radar for RWR identification
 	acepoints = 380 --In current system roughly amounts to ~250pts
 } )

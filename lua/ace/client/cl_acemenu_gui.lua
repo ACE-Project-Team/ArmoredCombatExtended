@@ -863,6 +863,9 @@ function ACE.SVGUICreate()	--Serverside folder content
 	settings.ace_wind = addSlider("Wind strength", 0, 2000, 0, 600, "ace_wind", general)
 	addHelpText("Global wind speed in u/s. 0 to disable.", general)
 
+	settings.ace_largeworld_mode = addSlider("Large-world tuning", 0, 2, 0, 1, "ace_largeworld_mode", general)
+	addHelpText("Gameplay tuning for large worlds: 0 disables it, 1 enables it automatically when extended coordinates are active, and 2 forces it on.", general)
+
 	acemenupanel.CustomDisplay:AddItem(general)
 
 	local damageScaling = vgui.Create("DCollapsibleCategory")

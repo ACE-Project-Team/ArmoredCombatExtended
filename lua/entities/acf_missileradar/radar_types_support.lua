@@ -5,7 +5,7 @@ ACE.Missile.DefaultRadarSound = ACE.Missile.DefaultRadarSound or "buttons/button
 ACE.Missile.RadarBehaviour["DIR-AM"] =
 {
 	GetDetectedEnts = function(self)
-		return ACE.Missile_GetMissilesInCone(self, self:GetForward(), self.ConeDegs)
+		return ACE.Missile_GetMissilesInCone(self, self:GetForward(), self.ConeDegs, self.Range)
 	end
 }
 

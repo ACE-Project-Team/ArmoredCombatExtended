@@ -16,6 +16,9 @@ ACE.DefineRadar("SmallOMNI-AM", {
 	class		= "OMNI-AM",
 	weight		= 300,
 	range		= 7874, -- range in inches.
+	largeworld	= {
+		range	= 157480, -- 4 km in source units; RADA aCHR maximum direct-attack rocket/missile detection range under favorable conditions.
+	},
 	acepoints = 450 --In current system roughly amounts to ~300pts
 } )
 
@@ -28,6 +31,9 @@ ACE.DefineRadar("MediumOMNI-AM", {
 	class		= "OMNI-AM",
 	weight		= 600,
 	range		= 15748, -- range in inches.
+	largeworld	= {
+		range	= 551181, -- 14 km in source units; RADA ieMHR maximum direct-attack rocket/missile detection range under favorable conditions.
+	},
 	acepoints = 600 --In current system roughly amounts to ~400pts
 } )
 
@@ -40,5 +46,8 @@ ACE.DefineRadar("LargeOMNI-AM", {
 	class		= "OMNI-AM",
 	weight		= 1200,
 	range		= 31496, -- range in inches.
+	largeworld	= {
+		range	= 944882, -- 24 km in source units; RADA exMHR maximum direct-attack rocket/missile detection range under favorable conditions.
+	},
 	acepoints = 900 --In current system roughly amounts to ~600pts
 } )

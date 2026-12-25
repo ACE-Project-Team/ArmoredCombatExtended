@@ -151,7 +151,7 @@ function ACE.MakeMissileRadar(Owner, Pos, Angle, Id)
 	Radar.Weight       = radar.weight
 	Radar.ACFName      = radar.name
 	Radar.ConeDegs     = radar.viewcone
-	Radar.Range        = radar.range
+	Radar.Range        = ACE.GetLargeWorldValue(radar, "range")
 	Radar.Id           = Id
 	Radar.Class        = radar.class
 

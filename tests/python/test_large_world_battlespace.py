@@ -1,0 +1,260 @@
+"""Regression contracts for data-driven large-world gameplay tuning."""
+
+from __future__ import annotations
+
+from pathlib import Path
+import re
+import unittest
+
+
+REPO = Path(__file__).resolve().parents[2]
+LUA = REPO / "lua"
+
+
+def simulate_missile(values, sample_times, dt=1 / 66):
+    """Simplified straight-line ACE missile kinematics, without gravity or steering losses."""
+    time = 0.0
+    distance = 0.0
+    velocity = values.get("launchkick", 0.0)
+    samples = {}
+    peak_velocity = velocity
+
+    boost_delay = values.get("boostdelay", 0.0)
+    boost_time = values.get("boostertime", 0.0)
+    motor_start = boost_delay + boost_time if boost_time > 0 else 0.0
+    burn_start = motor_start + values.get("startdelay", 0.0)
+    burn_end = burn_start + values.get("burntime", 0.0)
+    flight_end = motor_start + values.get("fusetime", 0.0)
+
+    while time < flight_end:
+        acceleration = 0.0
+        if boost_time > 0 and boost_delay <= time < boost_delay + boost_time:
+            acceleration = values.get("boostacceleration", 0.0)
+        elif burn_start <= time < burn_end:
+            acceleration = values.get("thrust", 0.0)
+
+        velocity += acceleration * dt
+        distance += velocity * dt
+        velocity -= values.get("dragcoef", 0.0) * velocity * velocity * dt
+        peak_velocity = max(peak_velocity, velocity)
+        time += dt
+
+        for target in sample_times:
+            if target not in samples and time >= target:
+                samples[target] = (distance, velocity)
+
+    return samples, (distance, velocity, peak_velocity)
+
+
+def missile_values(source, gun_id, keys):
+    start = source.index(f'ACE.DefineGun("{gun_id}"')
+    end = source.find("\nACE.DefineGun(", start + 1)
+    gun = source[start:end if end != -1 else len(source)]
+    match = re.search(r"largeworld\s*=\s*\{(?P<body>.*?)\n\s*\}", gun, re.S)
+    if not match:
+        raise AssertionError(f"{gun_id} has no largeworld override")
+
+    override = match.group("body")
+    base = gun[:match.start()]
+    values = {}
+    for key in keys:
+        selected = re.search(rf"\b{key}\s*=\s*([0-9.]+)", override) or re.search(rf"\b{key}\s*=\s*([0-9.]+)", base)
+        if not selected:
+            raise AssertionError(f"missing numeric missile key {key}")
+        values[key] = float(selected.group(1))
+    return values
+
+
+class LargeWorldBattlespaceTests(unittest.TestCase):
+    def test_large_world_mode_is_controllable_and_replicated(self):
+        globals_source = (LUA / "autorun" / "acf_globals.lua").read_text(encoding="utf-8")
+        shared_source = (LUA / "ace" / "shared" / "sh_ace_functions.lua").read_text(encoding="utf-8")
+        settings_source = (LUA / "ace" / "server" / "sv_adminsettings.lua").read_text(encoding="utf-8")
+
+        self.assertIn('CreateConVar("ace_largeworld_mode", 1, FCVAR_ARCHIVE)', globals_source)
+        self.assertIn('SetGlobal2Bool("ACE.LargeWorldActive", active)', globals_source)
+        self.assertIn("if not ACE.GetLargeWorldMode or not ACE.IsLargeWorldActive then return end", globals_source)
+        self.assertIn("function ACE.IsLargeWorldActive()", shared_source)
+        self.assertIn("ACE.HasExtendedCoordinateSpace()", shared_source)
+        self.assertIn('ace_largeworld_mode = GetConVar("ace_largeworld_mode"):GetFloat()', settings_source)
+
+    def test_definition_getters_prefer_large_world_overrides(self):
+        getters = (LUA / "ace" / "shared" / "sh_acfm_getters.lua").read_text(encoding="utf-8")
+
+        self.assertIn("function ACE.GetLargeWorldValue(data, val)", getters)
+        self.assertIn("GetLargeWorldOverride(class.round, val, largeWorldActive)", getters)
+        self.assertIn("GetLargeWorldOverride(gunClass, val, largeWorldActive)", getters)
+        self.assertIn("GetLargeWorldOverride(rackClass, val, largeWorldActive)", getters)
+
+    def test_guidance_range_limits_are_data_driven(self):
+        infrared = (LUA / "ace" / "shared" / "guidances" / "d_infrared.lua").read_text(encoding="utf-8")
+        radar = (LUA / "ace" / "shared" / "guidances" / "f_radar.lua").read_text(encoding="utf-8")
+        terrain = (LUA / "ace" / "shared" / "guidances" / "n_gps_terrain_avoiding.lua").read_text(encoding="utf-8")
+        wire = (LUA / "ace" / "shared" / "guidances" / "b_wire.lua").read_text(encoding="utf-8")
+
+        self.assertIn('ACE.GetGunValue(missile.BulletData, "irseekrange")', infrared)
+        self.assertIn('ACE.GetGunValue(missile.BulletData, "irheatrange")', infrared)
+        self.assertIn("dist / self.HeatRange", infrared)
+        self.assertIn('ACE.GetGunValue(missile.BulletData, "radarseekrange")', radar)
+        self.assertIn("if dist > self.MaximumDistance then continue end", radar)
+        self.assertIn('ACE.GetGunValue(missile.BulletData, "terrainlookahead")', terrain)
+        self.assertIn("local Aheaddistance = self.TerrainLookahead", terrain)
+        self.assertIn('ACE.GetGunValue(missile.BulletData, "wirelength")', wire)
+        self.assertIn("self.WireLength = wireLength", wire)
+
+    def test_radar_and_gun_balance_values_are_data_driven(self):
+        search = (LUA / "entities" / "ace_searchradar" / "init.lua").read_text(encoding="utf-8")
+        tracking = (LUA / "entities" / "ace_trackingradar" / "init.lua").read_text(encoding="utf-8")
+        antimissile = (LUA / "entities" / "acf_missileradar" / "init.lua").read_text(encoding="utf-8")
+        gun = (LUA / "entities" / "acf_gun" / "init.lua").read_text(encoding="utf-8")
+
+        self.assertIn('ACE.GetLargeWorldValue(radar, "maxrange")', search)
+        self.assertIn('ACE.GetLargeWorldValue(radar, "missilemaxrange")', search)
+        self.assertIn('ACE.GetLargeWorldValue(radar, "burnthrough")', search)
+        self.assertIn("self.RadarInaccuracy * 39.37", search)
+        self.assertIn("if MissileDistance > self.MissileMaxRange then continue end", search)
+        self.assertIn('ACE.GetLargeWorldValue(radar, "burnthrough")', tracking)
+        self.assertIn('ACE.GetLargeWorldValue(radar, "maxrange")', tracking)
+        self.assertIn('ACE.GetLargeWorldValue(radar, "missilemaxrange")', tracking)
+        self.assertIn('ACE.GetLargeWorldValue(radar, "offborefactor")', tracking)
+        self.assertIn("self.RadarInaccuracy * 39.37", tracking)
+        self.assertIn("if BaseDistance > self.MaxRange then continue end", tracking)
+        self.assertIn("if MissileDistance > self.MissileMaxRange then continue end", tracking)
+        self.assertIn('ACE.GetLargeWorldValue(radar, "range")', antimissile)
+        self.assertIn('ACE.GetLargeWorldValue(ClassData, "spread")', gun)
+
+    def test_directional_antimissile_radar_supports_optional_range(self):
+        countermeasures = (LUA / "autorun" / "acf_missile" / "countermeasure" / "cm_globals.lua").read_text(encoding="utf-8")
+        behaviours = (LUA / "entities" / "acf_missileradar" / "radar_types_support.lua").read_text(encoding="utf-8")
+
+        self.assertIn("function ACE.Missile_GetMissilesInCone(radar, dir, degs, range)", countermeasures)
+        self.assertIn("if pos:DistToSqr(missilePos) > rangeSqr then continue end", countermeasures)
+        self.assertIn("self.ConeDegs, self.Range", behaviours)
+
+    def test_radar_large_world_definitions_use_documented_detection_bands(self):
+        radar_dir = LUA / "ace" / "shared" / "radars"
+        spherical = (radar_dir / "radar_spherical.lua").read_text(encoding="utf-8")
+        directional = (radar_dir / "radar_directional.lua").read_text(encoding="utf-8")
+        search = (radar_dir / "radar_search.lua").read_text(encoding="utf-8")
+        tracking = (radar_dir / "radar_tracking.lua").read_text(encoding="utf-8")
+
+        def has_pair(source, key, value):
+            return re.search(rf"\b{key}\s*=\s*{value}\b", source) is not None
+
+        for source in (spherical, directional):
+            for value in (157480, 551181, 944882):
+                self.assertTrue(has_pair(source, "range", value), f"missing anti-missile range {value}")
+
+        for key, value in (
+            ("maxrange", 250000), ("missilemaxrange", 70000),
+            ("maxrange", 120000), ("missilemaxrange", 30000),
+            ("maxrange", 50000), ("missilemaxrange", 15000),
+            ("missilemaxrange", 6000),
+        ):
+            self.assertTrue(has_pair(search, key, value), f"missing search {key}={value}")
+
+        for key, value in (
+            ("maxrange", 300000), ("missilemaxrange", 100000),
+            ("maxrange", 80000), ("missilemaxrange", 25000),
+            ("maxrange", 25000), ("missilemaxrange", 10000),
+        ):
+            self.assertTrue(has_pair(tracking, key, value), f"missing tracking {key}={value}")
+
+    def test_shell_spread_large_world_values_are_statistic_aware(self):
+        smoothbore = (LUA / "ace" / "shared" / "guns" / "smoothcannon.lua").read_text(encoding="utf-8")
+        autocannon = (LUA / "ace" / "shared" / "guns" / "autocannon.lua").read_text(encoding="utf-8")
+
+        self.assertIn("spread = 0.135", smoothbore)
+        self.assertIn("sigma", smoothbore)
+        self.assertIn("spread = 0.098", autocannon)
+        self.assertIn("0.87 NATO mil", autocannon)
+
+    def test_tow_large_world_fit_matches_public_flight_envelope(self):
+        atgm = (LUA / "ace" / "shared" / "missiles" / "missile_atgm.lua").read_text(encoding="utf-8")
+        values = missile_values(atgm, "BGM-71E ASM", (
+            "launchkick", "thrust", "burntime", "fusetime", "dragcoef", "wirelength",
+            "boostacceleration", "boostertime", "startdelay",
+        ))
+
+        self.assertAlmostEqual(76.2, values["launchkick"], delta=0.2)
+        self.assertAlmostEqual(1.6, values["burntime"], delta=0.01)
+        self.assertAlmostEqual(20.5, values["fusetime"], delta=0.01)
+        self.assertEqual(3750, values["wirelength"])
+        self.assertEqual(0, values["boostacceleration"])
+        self.assertEqual(0, values["boostertime"])
+
+        samples, _ = simulate_missile(values, (1.6, 20.5))
+
+        self.assertAlmostEqual(329.184, samples[1.6][1], delta=7.0)
+        self.assertAlmostEqual(350, samples[1.6][0], delta=30.0)
+        self.assertAlmostEqual(3750, samples[20.5][0], delta=30.0)
+        self.assertAlmostEqual(114.3, samples[20.5][1], delta=8.0)
+
+    def test_konkurs_large_world_fit_matches_public_flight_envelope(self):
+        atgm = (LUA / "ace" / "shared" / "missiles" / "missile_atgm.lua").read_text(encoding="utf-8")
+        values = missile_values(atgm, "9M113 ATGM", (
+            "launchkick", "thrust", "burntime", "fusetime", "dragcoef", "wirelength",
+            "boostacceleration", "boostertime", "startdelay",
+        ))
+
+        self.assertEqual(4000, values["wirelength"])
+
+        samples, _ = simulate_missile(values, (19.0,))
+
+        self.assertAlmostEqual(4000, samples[19.0][0], delta=80.0)
+        self.assertGreaterEqual(values["burntime"], 19.0)
+
+    def test_javelin_large_world_fit_matches_public_flight_envelope(self):
+        atgm = (LUA / "ace" / "shared" / "missiles" / "missile_atgm.lua").read_text(encoding="utf-8")
+        values = missile_values(atgm, "FGM-148 ASM", (
+            "launchkick", "thrust", "burntime", "fusetime", "dragcoef",
+            "boostacceleration", "boostertime", "startdelay", "irseekrange",
+        ))
+
+        self.assertEqual(2000, values["irseekrange"])
+        self.assertAlmostEqual(14.0, values["fusetime"], delta=0.01)
+
+        samples, final = simulate_missile(values, (14.0,))
+
+        self.assertAlmostEqual(2000, samples[14.0][0], delta=50.0)
+        self.assertAlmostEqual(300, final[2], delta=15.0)
+
+    def test_hellfire_large_world_fit_matches_public_flight_envelope(self):
+        atgm = (LUA / "ace" / "shared" / "missiles" / "missile_atgm.lua").read_text(encoding="utf-8")
+        values = missile_values(atgm, "AGM-114 ASM", (
+            "launchkick", "thrust", "burntime", "fusetime", "dragcoef",
+            "boostacceleration", "boostertime", "startdelay", "radarseekrange",
+        ))
+
+        self.assertEqual(8000, values["radarseekrange"])
+        self.assertGreaterEqual(values["fusetime"], 21.3)
+        self.assertLessEqual(values["burntime"], 3.0)
+
+        samples, final = simulate_missile(values, (21.3,))
+
+        self.assertAlmostEqual(8000, samples[21.3][0], delta=100.0)
+        self.assertGreaterEqual(final[2], 440)
+        self.assertLessEqual(final[2], 480)
+
+    def test_stinger_large_world_fit_matches_public_flight_envelope(self):
+        sam = (LUA / "ace" / "shared" / "missiles" / "missile_sam.lua").read_text(encoding="utf-8")
+        values = missile_values(sam, "FIM-92 SAM", (
+            "launchkick", "thrust", "burntime", "fusetime", "dragcoef",
+            "boostacceleration", "boostertime", "boostdelay", "startdelay",
+            "irseekrange", "irheatrange",
+        ))
+
+        self.assertEqual(4800, values["irseekrange"])
+        self.assertEqual(7000, values["irheatrange"])
+        self.assertAlmostEqual(17.0, values["boostdelay"] + values["boostertime"] + values["fusetime"], delta=0.05)
+
+        samples, final = simulate_missile(values, (0.45, 2.45, 17.0))
+
+        self.assertAlmostEqual(9.0, samples[0.45][0], delta=0.75)
+        self.assertAlmostEqual(745, samples[2.45][1], delta=15.0)
+        self.assertGreater(final[0], 7500)
+        self.assertGreater(final[1], 250)
+
+
+if __name__ == "__main__":
+    unittest.main()

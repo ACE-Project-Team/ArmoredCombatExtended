@@ -1620,3 +1620,53 @@ end
 hook.Add( "InitPostEntity", "ACE.CacheWorldBounds", function()
 	ACE.GetWorldBounds()
 end )
+
+ACE.LargeWorldMode = ACE.LargeWorldMode or {
+	Disabled = 0,
+	Auto = 1,
+	Forced = 2
+}
+local StockCoordinateLimit = math.pow(2, 14)
+
+
+--- Returns whether the current Lua state has extended coordinate bounds.
+-- This only reports the coordinate capability; it does not imply that the
+-- large-world gameplay profile should be active.
+-- @return boolean True when MAX_COORD_FLOAT exceeds the stock coordinate limit.
+function ACE.HasExtendedCoordinateSpace()
+	return (MAX_COORD_FLOAT or StockCoordinateLimit) > StockCoordinateLimit
+end
+
+--- Returns the configured large-world gameplay mode.
+-- 0 disables the profile, 1 enables it automatically with extended coordinates,
+-- and 2 forces it on for testing.
+-- @return number Large-world mode enum value.
+function ACE.GetLargeWorldMode()
+	if CLIENT then
+		return GetGlobal2Int("ACE.LargeWorldMode", ACE.LargeWorldMode.Auto)
+	end
+
+	local mode = GetConVar("ace_largeworld_mode")
+	if not mode then return ACE.LargeWorldMode.Auto end
+
+	return math.floor(math.Clamp(mode:GetFloat(), ACE.LargeWorldMode.Disabled, ACE.LargeWorldMode.Forced))
+end
+
+--- Returns whether large-world gameplay tuning is active.
+-- Coordinate compatibility is independent of this gameplay profile.
+-- @return boolean True when large-world gameplay tuning should be used.
+function ACE.IsLargeWorldActive()
+	if CLIENT then
+		local mode = ACE.GetLargeWorldMode()
+		local automatic = mode ~= ACE.LargeWorldMode.Disabled and ACE.HasExtendedCoordinateSpace()
+		return GetGlobal2Bool("ACE.LargeWorldActive", mode == ACE.LargeWorldMode.Forced or automatic)
+	end
+
+	if ACE.LargeWorldActive ~= nil then return ACE.LargeWorldActive end
+
+	local mode = ACE.GetLargeWorldMode()
+	if mode == ACE.LargeWorldMode.Forced then return true end
+	if mode == ACE.LargeWorldMode.Disabled then return false end
+
+	return ACE.HasExtendedCoordinateSpace()
+end

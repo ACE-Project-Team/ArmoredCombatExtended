@@ -287,6 +287,33 @@ if SERVER then
     --Uses non-torqueing recoil if there are problems
     CreateConVar("ace_legacyrecoil", 0, FCVAR_ARCHIVE)
 
+    -- Large-world gameplay tuning: 0 disables it, 1 enables it automatically
+    -- with extended coordinates, and 2 forces it on for testing.
+    CreateConVar("ace_largeworld_mode", 1, FCVAR_ARCHIVE)
+
+    --- Re-evaluates and replicates the large-world gameplay tuning state.
+    -- The state is static for a level except when ace_largeworld_mode changes.
+    function ACE.UpdateLargeWorldState()
+        if not ACE.GetLargeWorldMode or not ACE.IsLargeWorldActive then return end
+
+        local mode = ACE.GetLargeWorldMode()
+
+        ACE.LargeWorldActive = nil
+        local active = ACE.IsLargeWorldActive()
+
+        ACE.LargeWorldActive = active
+
+        SetGlobal2Int("ACE.LargeWorldMode", mode)
+        SetGlobal2Bool("ACE.LargeWorldActive", active)
+
+        if active and not ACE.LargeWorldNoticePrinted then
+            print("[ACE] Large-world gameplay tuning enabled. Set ace_largeworld_mode 0 to disable it, or 2 to force it on.")
+            ACE.LargeWorldNoticePrinted = true
+        elseif not active then
+            ACE.LargeWorldNoticePrinted = false
+        end
+    end
+
     function ACE.CVarChangeCallback(CVar, _, New)
 
         if CVar == "ace_healthmod" then
@@ -311,6 +338,8 @@ if SERVER then
             ACE.ScaledEntsMax = math.max(New,1)
         elseif CVar == "ace_legacyrecoil" then
             ACE.UseLegacyRecoil = math.floor(math.Clamp(New, 0, 1))
+        elseif CVar == "ace_largeworld_mode" then
+            ACE.UpdateLargeWorldState()
         elseif CVar == "ace_legality_enginesrequirefuel" then
             ACE.EnginesRequireFuel = math.ceil(math.Clamp(New, 0, 1))
         elseif CVar == "ace_legality_largeenginesneeddriver" then
@@ -339,6 +368,7 @@ cvars.AddChangeCallback("ace_debris_children", ACE.CVarChangeCallback)
 cvars.AddChangeCallback("ace_explosions_scaled_he_max", ACE.CVarChangeCallback)
 cvars.AddChangeCallback("ace_explosions_scaled_ents_max", ACE.CVarChangeCallback)
 cvars.AddChangeCallback("ace_legacyrecoil", ACE.CVarChangeCallback)
+cvars.AddChangeCallback("ace_largeworld_mode", ACE.CVarChangeCallback)
 cvars.AddChangeCallback("ace_legality_enginesrequirefuel", ACE.CVarChangeCallback)
 cvars.AddChangeCallback("ace_legality_largeenginesneeddriver", ACE.CVarChangeCallback)
 cvars.AddChangeCallback("ace_legality_largeenginethreshold", ACE.CVarChangeCallback)
@@ -359,6 +389,7 @@ local startupSync = {
     "ace_explosions_scaled_he_max",
     "ace_explosions_scaled_ents_max",
     "ace_legacyrecoil",
+    "ace_largeworld_mode",
     "ace_legality_enginesrequirefuel",
     "ace_legality_largeenginesneeddriver",
     "ace_legality_largeenginethreshold",
@@ -373,6 +404,12 @@ for _, name in ipairs(startupSync) do
         ACE.CVarChangeCallback(name, nil, convar:GetString())
     end
 end
+
+hook.Add("InitPostEntity", "ACE.UpdateLargeWorldState", function()
+    ACE.UpdateLargeWorldState()
+end)
+
+ACE.UpdateLargeWorldState()
 
 elseif CLIENT then
 ---------------------------------- Clientside Convars ----------------------------------

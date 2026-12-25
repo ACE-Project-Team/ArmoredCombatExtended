@@ -63,6 +63,18 @@ ACE.DefineGun("BGM-71E ASM", {								-- id
 		inertialcapable		= false,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		predictiondelay		= 0.1,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
 
+		largeworld			= {
+			-- Effective fit to the public TOW flight sequence: 76.2 m/s launch speed, 329 m/s at the 1.6 s flight-motor burnout, and 3750 m at 20.5 s.
+			launchkick			= 76.2,
+			boostacceleration	= 0,
+			boostertime			= 0,
+			thrust				= 173,
+			burntime			= 1.6, -- Flight motor burn time (US Army FM 3-22.34, ch. 1).
+			fusetime			= 20.5,
+			dragcoef			= 0.00032,
+			wirelength			= 3750, -- TOW max range is wire-limited to 3750 m (US Army ATP 3-21.8 app. G).
+		},
+
 		penmul			= math.sqrt(0.9265),					-- HEAT velocity multiplier. Squared relation to penetration (math.sqrt(2) means 2x pen)	--was 0.797
 		calmul			= 0.3,	--Adjust this first. Used to balance the damage of kinetic missiles. Multiplier for the projectile caliber. Won't affect HEAT.
 		velmul			= 2,		--Used to balance the penetration of kinetic missiles. Multiplier for the velocity of the projectile on impact.
@@ -134,6 +146,19 @@ ACE.DefineGun("9M113 ATGM", {									-- id
 		dragcoef			= 0.0035,						-- percent speed loss per second
 		inertialcapable		= false,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		predictiondelay		= 0.1,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Effective fit to the manufacturer flight envelope: 4000 m in about 19 s at 208 m/s average; the sustainer burns for roughly the whole flight.
+			launchkick			= 80,
+			boostacceleration	= 0,
+			boostertime			= 0,
+			startdelay			= 0.15,
+			thrust				= 33,
+			burntime			= 20,
+			fusetime			= 19,
+			dragcoef			= 0.0005,
+			wirelength			= 4000, -- 9M113 range is 75-4000 m (VMZ Sopot; Bharat Dynamics Konkurs-M data).
+		},
 
 		penmul			= math.sqrt(0.7),					-- HEAT velocity multiplier. Squared relation to penetration (math.sqrt(2) means 2x pen)	--was 0.797
 		calmul			= 0.4,	--Adjust this first. Used to balance the damage of kinetic missiles. Multiplier for the projectile caliber. Won't affect HEAT.
@@ -420,6 +445,19 @@ ACE.DefineGun("FGM-148 ASM", {
 		dragcoef			= 0.0005,						-- percent speed loss per second
 		inertialcapable		= false,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		predictiondelay		= 1,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Effective boost/coast fit to US Army TC 3-22.37: 2000 m maximum effective range in about 14 s. The exact motor burn time is not public.
+			launchkick			= 20,
+			boostacceleration	= 0,
+			boostertime			= 0,
+			startdelay			= 0.25,
+			thrust				= 134,
+			burntime			= 3,
+			fusetime			= 14,
+			dragcoef			= 0.001,
+			irseekrange			= 2000,
+		},
 
 		penmul			= math.sqrt(1.1),					-- HEAT velocity multiplier. Squared relation to penetration (math.sqrt(2) means 2x pen)	--was 0.797
 		calmul			= 0.5,	--Adjust this first. Used to balance the damage of kinetic missiles. Multiplier for the projectile caliber. Won't affect HEAT.
@@ -718,6 +756,15 @@ ACE.DefineGun("AGM-114 ASM", {						--id
 		dragcoef			= 0.0005,						-- percent speed loss per second
 		inertialcapable		= true,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		predictiondelay		= 0,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Effective fit to the Hellfire envelope: 2-3 s motor burn, Mach 1.3-1.4 peak speed, and 8000 m effective range (US Army Armor manual; Royal Australian Navy AGM-114N data).
+			thrust				= 156,
+			burntime			= 3,
+			fusetime			= 25, -- Allows the 8 km effective shot to complete; not a published self-destruct time.
+			dragcoef			= 0.000049,
+			radarseekrange		= 8000,
+		},
 
 		penmul				= math.sqrt(0.59),			-- HEAT velocity multiplier. Squared relation to penetration (math.sqrt(2) means 2x pen)
 		calmul			= 0.5,	--Adjust this first. Used to balance the damage of kinetic missiles. Multiplier for the projectile caliber. Won't affect HEAT.

@@ -228,6 +228,18 @@ ACE.DefineGun("9M133 ASM", {									-- id
 		inertialcapable		= false,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		predictiondelay		= 0.1,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
 
+		largeworld			= {
+			-- Effective fit to the published Kornet envelope: 5500 m maximum range with sustained ~250 m/s flight speed
+			-- (globalsecurity.org AT-14 specs; weaponsystems.net notes about half a minute to maximum range).
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 138,
+			burntime				= 23,
+			fusetime				= 23,
+			dragcoef				= 0.002173,
+		},
+
+
 		penmul			= math.sqrt(1.37),					-- HEAT velocity multiplier. Squared relation to penetration (math.sqrt(2) means 2x pen)	--was 0.797
 		calmul			= 0.5,	--Adjust this first. Used to balance the damage of kinetic missiles. Multiplier for the projectile caliber. Won't affect HEAT.
 		velmul			= 4,		--Used to balance the penetration of kinetic missiles. Multiplier for the velocity of the projectile on impact.
@@ -300,6 +312,18 @@ ACE.DefineGun("AT-3 ASM", { --id
 		dragcoef			= 0.002,						-- percent speed loss per second
 		inertialcapable		= false,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		predictiondelay		= 0.5,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Fit to the published Malyutka envelope: 3000 m in 26 s at 115 m/s average (globalsecurity.org AT-3 specs; missilery.info).
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 13,
+			burntime				= 20,
+			fusetime				= 26,
+			dragcoef				= 0.000439,
+			wirelength				= 3000, -- Maximum range is wire-limited.
+		},
+
 
 		penmul			= math.sqrt(1.95),					-- HEAT velocity multiplier. Squared relation to penetration (math.sqrt(2) means 2x pen)	--was 0.797
 		calmul			= 0.3,	--Adjust this first. Used to balance the damage of kinetic missiles. Multiplier for the projectile caliber. Won't affect HEAT.
@@ -374,6 +398,18 @@ ACE.DefineGun("AT-2 ASM", { --id
 		dragcoef			= 0.002,						-- percent speed loss per second
 		inertialcapable		= false,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		predictiondelay		= 0.5,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Fit to the 9M17 Falanga-P envelope: 3500 m maximum range at 150-170 m/s (en.wikipedia.org/wiki/9M17_Fleyta).
+			-- Radio-command guided, so range is kinematic rather than wire-limited; fusetime derived from range at published speed.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 27.4,
+			burntime				= 18,
+			fusetime				= 22,
+			dragcoef				= 0.000616,
+		},
+
 
 		penmul			= math.sqrt(1.55),					-- HEAT velocity multiplier. Squared relation to penetration (math.sqrt(2) means 2x pen)	--was 0.797
 		calmul			= 0.3,	--Adjust this first. Used to balance the damage of kinetic missiles. Multiplier for the projectile caliber. Won't affect HEAT.
@@ -531,6 +567,20 @@ ACE.DefineGun("Spike-LR ASM", {
 		datalink			= false,
 		predictiondelay		= 0.1,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
 
+		largeworld			= {
+			-- Fit to the manufacturer envelope: 4000 m maximum range at 150 m/s average (MESKO Spike-LR technical data).
+			-- irseekrange is derived to cover the published engagement envelope; the fiber-optic datalink, not the seeker, is the documented range constraint.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 18.5,
+			burntime				= 20,
+			fusetime				= 27,
+			dragcoef				= 0.000374,
+			irseekrange				= 4000,
+			irheatrange				= 5000, -- Derived, not a cited statistic.
+		},
+
+
 		penmul			= math.sqrt(2.5),					-- HEAT velocity multiplier. Squared relation to penetration (math.sqrt(2) means 2x pen)	--was 0.797
 		calmul			= 0.5,	--Adjust this first. Used to balance the damage of kinetic missiles. Multiplier for the projectile caliber. Won't affect HEAT.
 		velmul			= 7,		--Used to balance the penetration of kinetic missiles. Multiplier for the velocity of the projectile on impact.
@@ -606,6 +656,20 @@ ACE.DefineGun("Kh-39 LMUR", {
 		inertialcapable		= true,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		datalink			= true,
 		predictiondelay		= 0.1,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Fit to the published LMUR envelope: 14.5 km controlled range at up to 230 m/s (en.wikipedia.org/wiki/LMUR; globalsecurity.org izdeliye-305).
+			-- irseekrange is a derived stand-in for the man-in-the-loop datalink envelope, which ACE cannot model; it is not a seeker specification.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 125,
+			burntime				= 65,
+			fusetime				= 65,
+			dragcoef				= 0.002428,
+			irseekrange				= 14500,
+			irheatrange				= 16000, -- Derived, not a cited statistic.
+		},
+
 
 		penmul			= math.sqrt(1.35),					-- HEAT velocity multiplier. Squared relation to penetration (math.sqrt(2) means 2x pen)	--was 0.797
 		calmul			= 0.2,	--Adjust this first. Used to balance the damage of kinetic missiles. Multiplier for the projectile caliber. Won't affect HEAT.
@@ -683,6 +747,17 @@ ACE.DefineGun("Ataka ASM", { --id
 		dragcoef			= 0.001,						-- percent speed loss per second
 		inertialcapable		= false,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		predictiondelay		= 0.2,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Fit to the published Ataka envelope: 6000 m maximum range, 550 m/s maximum and 400 m/s average speed (Rosoboronexport 9M120-1 catalog).
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 94.9,
+			burntime				= 12,
+			fusetime				= 15,
+			dragcoef				= 0.000292,
+		},
+
 
 		penmul			= math.sqrt(1.134),					-- HEAT velocity multiplier. Squared relation to penetration (math.sqrt(2) means 2x pen)	--was 0.797
 		calmul			= 0.2,	--Adjust this first. Used to balance the damage of kinetic missiles. Multiplier for the projectile caliber. Won't affect HEAT.
@@ -840,6 +915,18 @@ ACE.DefineGun("Vikhr ASM", { --id
 		inertialcapable		= false,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		predictiondelay		= 0.2,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
 
+		largeworld			= {
+			-- Fit to the published Vikhr envelope: 10 km maximum range, 610 m/s maximum speed (en.wikipedia.org/wiki/9K121_Vikhr).
+			-- burntime is a derived boost-and-coast model; the real motor burn time is not published.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 151.9,
+			burntime				= 4,
+			fusetime				= 25,
+			dragcoef				= 0.000086,
+		},
+
+
 		penmul			= math.sqrt(1.148),					-- HEAT velocity multiplier. Squared relation to penetration (math.sqrt(2) means 2x pen)	--was 0.797
 		calmul			= 0.2,	--Adjust this first. Used to balance the damage of kinetic missiles. Multiplier for the projectile caliber. Won't affect HEAT.
 		velmul			= 1,		--Used to balance the penetration of kinetic missiles. Multiplier for the velocity of the projectile on impact.
@@ -908,6 +995,18 @@ ACE.DefineGun("MGM-166", { --id
 		dragcoef			= 0.00001,						-- percent speed loss per second
 		inertialcapable		= false,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		predictiondelay		= 0.05,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Fit to the published LOSAT envelope: 1524 m/s (5000 ft/s) and maximum range of about 5 km in under five seconds
+			-- (globalsecurity.org MGM-166; army-technology.com LOSAT). Boost parameters are derived; real motor data is not published.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 805,
+			burntime				= 2,
+			fusetime				= 5.2,
+			dragcoef				= 0.000065,
+		},
+
 
 		penmul			= math.sqrt(0.1),					-- HEAT velocity multiplier. Squared relation to penetration (math.sqrt(2) means 2x pen)	--was 0.797
 		calmul			= 0.000675,	--I guess it was a little too good at transfering energy. Increasing the velocitymul(energy limit) sent tanks to space
@@ -978,6 +1077,18 @@ ACE.DefineGun("MIM-146", {										-- id
 		inertialcapable		= false,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		datalink			= true,
 		predictiondelay		= 0.25,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Fit to the published ADATS envelope: 10 km range at Mach 3 class speed within the 22 s guidance time
+			-- (designation-systems.net MIM-146; en.wikipedia.org/wiki/Air_Defense_Anti-Tank_System). Boost parameters are derived.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 350.5,
+			burntime				= 3.5,
+			fusetime				= 22,
+			dragcoef				= 0.000172,
+		},
+
 
 
 		penmul			= math.sqrt(0.57),					-- HEAT velocity multiplier. Squared relation to penetration (math.sqrt(2) means 2x pen)	--was 0.797

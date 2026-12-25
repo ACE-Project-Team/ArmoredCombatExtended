@@ -68,6 +68,20 @@ ACE.DefineGun("SPG-9 ASR", { --id
 		inertialcapable		= false,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		predictiondelay		= 0.25,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
 
+		largeworld			= {
+			-- Fit to the published PG-9 envelope: muzzle velocity 435 m/s accelerated to 700 m/s by the rocket
+			-- motor igniting 20 m out, 1300 m direct-fire maximum, 4500 m indirect (VMZ Sopot PG-9V;
+			-- russellphillips.uk SPG-9). launchkick is the published muzzle velocity; thrust, burntime, fusetime
+			-- and dragcoef are derived.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			launchkick				= 435,
+			thrust				= 214.9,
+			burntime				= 1.5,
+			fusetime				= 8,
+			dragcoef				= 0.000121,
+		},
+
 		penmul            = math.sqrt(0.2),	-- 215.9 HEAT velocity multiplier. Squared relation to penetration (math.sqrt(2) means 2x pen)
 
 	},
@@ -135,6 +149,18 @@ ACE.DefineGun("RS82 ASR", { --id
 		dragcoef			= 0.002,						-- percent speed loss per second
 		inertialcapable		= false,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		predictiondelay		= 0.25,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Fit to the published RS-82 envelope: maximum speed 340-350 m/s, maximum range 6.2 km, 6.8 kg
+			-- (ru.wikipedia RS-82; ww2data Soviet explosive ordnance). thrust, burntime, fusetime and dragcoef
+			-- are derived.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 284.5,
+			burntime				= 1.2,
+			fusetime				= 20,
+			dragcoef				= 0.000023,
+		},
 
 		penmul            = math.sqrt(0.3),	-- 215.9 HEAT velocity multiplier. Squared relation to penetration (math.sqrt(2) means 2x pen)
 	},
@@ -204,6 +230,18 @@ ACE.DefineGun("HVAR ASR", { --id
 		inertialcapable		= false,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		predictiondelay		= 0.25,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
 
+		largeworld			= {
+			-- Fit to the published HVAR envelope: maximum speed 419 m/s plus launch aircraft speed, 61 kg
+			-- (wikipedia High Velocity Aircraft Rocket). No maximum range figure is published; coverage fitted
+			-- at 5 km (estimated). thrust, burntime, fusetime and dragcoef are derived.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 346,
+			burntime				= 1.2,
+			fusetime				= 14,
+			dragcoef				= 0.000046,
+		},
+
 		penmul            = math.sqrt(0.4),	-- 215.9 HEAT velocity multiplier. Squared relation to penetration (math.sqrt(2) means 2x pen)
 	},
 
@@ -270,6 +308,18 @@ ACE.DefineGun("S-24 ASR", { --id
 		dragcoef			= 0.004,						-- percent speed loss per second
 		inertialcapable		= false,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		predictiondelay		= 0.25,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Fit to the published S-24 envelope: speed 410-430 m/s, 1.1 s motor burn time, 2-3 km range,
+			-- 235 kg (weaponsystems.net 240mm S-24; ru.wikipedia S-24). thrust, fusetime and dragcoef are
+			-- derived; burntime is the published figure.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 383.4,
+			burntime				= 1.1,
+			fusetime				= 8,
+			dragcoef				= 0.000036,
+		},
 
 		penmul            = math.sqrt(0.4),	-- 215.9 HEAT velocity multiplier. Squared relation to penetration (math.sqrt(2) means 2x pen)
 	},

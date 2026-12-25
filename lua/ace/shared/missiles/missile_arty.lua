@@ -70,6 +70,19 @@ ACE.DefineGun("Type 63 RA", {							-- id
 		inertialcapable		= true,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		predictiondelay		= 1,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
 
+		largeworld			= {
+			-- Fit to the published Type 63 107mm envelope: 8.5 km maximum range, 18.8 kg rocket
+			-- (man.fas.org type-63-r; globalsecurity.org Type 63 specs). No speed figure is published; the peak
+			-- speed is derived from ballistic physics (v = sqrt(range x g) at optimum angle, ~289 m/s).
+			-- thrust, burntime, fusetime and dragcoef are derived.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 193.5,
+			burntime				= 1.5,
+			fusetime				= 42,
+			dragcoef				= 0.000079,
+		},
+
 
 
 		penmul            = math.sqrt(0.15)				-- 139 HEAT velocity multiplier. Squared relation to penetration (math.sqrt(2) means 2x pen)
@@ -147,6 +160,19 @@ ACE.DefineGun("SAKR-10 RA", {							-- id
 		inertialcapable		= true,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		predictiondelay		= 1,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
 
+		largeworld			= {
+			-- Fit to the published SAKR-10 envelope: 10.8 km maximum range, 44 kg rocket, 19.5 kg warhead,
+			-- 1933 mm length (missilery.info SAKR; defense-arab.com SAKR-10 thread). No speed figure is published;
+			-- the peak speed is derived from ballistic physics (v = sqrt(range x g) at optimum angle, ~322 m/s).
+			-- thrust, burntime, fusetime and dragcoef are derived.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 130,
+			burntime				= 2.5,
+			fusetime				= 47,
+			dragcoef				= 0.000058,
+		},
+
 	},
 
 	ent        = "acf_missile_to_rack",					-- A workaround ent which spawns an appropriate rack for the missile.
@@ -222,6 +248,20 @@ ACE.DefineGun("RW61 RA", {								-- id
 		inertialcapable		= true,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		predictiondelay		= 1,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
 
+		largeworld			= {
+			-- Fit to the published 38 cm RW 61 envelope: launch at ~45 m/s then rocket acceleration to ~250 m/s,
+			-- 5650 m maximum range, 345 kg projectile (tankmuseum.org Sturmtiger firepower; globalsecurity.org
+			-- Sturmtiger specs). launchkick is the published muzzle velocity; thrust, burntime, fusetime and
+			-- dragcoef are derived.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			launchkick				= 45,
+			thrust				= 54.5,
+			burntime				= 4,
+			fusetime				= 28,
+			dragcoef				= 0.000082,
+		},
+
 		penmul            = math.sqrt(0.4),						-- HEAT velocity multiplier. Squared relation to penetration (math.sqrt(2) means 2x pen)
 	},
 
@@ -292,6 +332,19 @@ ACE.DefineGun("M26 RA", {							-- id
 
 		dragcoef			= 0.00025,						-- percent speed loss per second
 		predictiondelay		= 0.25,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Fit to the published M26 MLRS envelope: 32 km maximum range, 306 kg rocket (Lockheed Martin MLRS
+			-- fact sheet; army-technology.com MLRS). No speed figure is published; the peak speed is derived from
+			-- ballistic physics (v = sqrt(range x g) at optimum angle, ~560 m/s). thrust, burntime, fusetime and
+			-- dragcoef are derived.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 113.3,
+			burntime				= 5,
+			fusetime				= 70,
+			dragcoef				= 0.000011,
+		},
 
 	},
 

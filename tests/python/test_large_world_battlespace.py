@@ -165,8 +165,8 @@ class LargeWorldBattlespaceTests(unittest.TestCase):
         smoothbore = (LUA / "ace" / "shared" / "guns" / "smoothcannon.lua").read_text(encoding="utf-8")
         autocannon = (LUA / "ace" / "shared" / "guns" / "autocannon.lua").read_text(encoding="utf-8")
 
-        self.assertIn("spread = 0.135", smoothbore)
-        self.assertIn("sigma", smoothbore)
+        self.assertIn("spread = 0.034", smoothbore)
+        self.assertIn("0.30 NATO mil", smoothbore)
         self.assertIn("spread = 0.098", autocannon)
         self.assertIn("0.87 NATO mil", autocannon)
 

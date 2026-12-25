@@ -680,6 +680,7 @@ end
 
 function ENT:ConfigureLaunch()
 
+	self:SetNWFloat("ACE_Caliber", self.Bulletdata2.Caliber or 0) --Sizes the client flight sound
 	self:SetNWBool("ACE_InFlight", true)
 	--self.GuidanceActivationDelay = self.GuidanceActivationDelay + CT
 	self.MissilePosition = self:GetPos()

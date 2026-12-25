@@ -94,6 +94,10 @@ function ACE.GunGUICreate( Table )
 
 	acemenupanel:CPanelText("Name", Table.name, "DermaDefaultBold")
 
+	-- Export the pick for the ammo panel: it adopts class/def/caliber so the
+	-- crate you configure next already matches the gun you just configured.
+	acemenupanel.GunSync = { id = Table.id, class = Table.gunclass }
+
 	local GunDisplay = acemenupanel.CData.DisplayModel
 
 	GunDisplay = vgui.Create( "DModelPanel", acemenupanel.CustomDisplay )
@@ -194,6 +198,8 @@ function ACE.GunGUICreate( Table )
 			local cal, len = ACE.GunScale.Normalize( Table.id, GunScaleState.cal, GunScaleState.len )
 			GunScaleState.cal, GunScaleState.len = cal, len
 
+			acemenupanel.GunSync.calMM = cal
+
 			RunConsoleCommand( "acemenu_guncal", tostring( cal ) )
 			RunConsoleCommand( "acemenu_gunlen", tostring( len ) )
 
@@ -261,6 +267,10 @@ function ACE.GunFamilyGUICreate( Table )
 	acemenupanel:CPanelText("Name", Table.name, "DermaDefaultBold")
 
 	local fam = Table.family
+
+	-- Same export as GunGUICreate; PushGunSpec keeps it current as the
+	-- resolved def and caliber move.
+	acemenupanel.GunSync = { id = fam.defs[1].id, class = Table.class }
 	local GunScaleState = { cal = nil, len = nil }
 
 	local initDef = ACE.GunScale.ResolveFamilyDef( fam, fam.defs[1].caliber * 10 )
@@ -350,6 +360,9 @@ function ACE.GunFamilyGUICreate( Table )
 
 		local cal, len = ACE.GunScale.Normalize( Def.id, GunScaleState.cal, GunScaleState.len )
 		GunScaleState.cal, GunScaleState.len = cal, len
+
+		acemenupanel.GunSync.id    = Def.id
+		acemenupanel.GunSync.calMM = cal
 
 		RunConsoleCommand( "acemenu_id", Def.id )
 		RunConsoleCommand( "acemenu_guncal", tostring( cal ) )

@@ -1201,6 +1201,23 @@ do
 
 	local MainPanel = self
 
+	-- Gun bridge: the last gun node visited this menu session exports its
+	-- class/def/caliber through GunSync. Adopt it once per distinct pick;
+	-- round-type flips rebuild this panel with the key unchanged, so
+	-- ammo-side tweaks survive them.
+	local Sync = acemenupanel.GunSync
+	if Sync and not skipGunSelect then
+		local SyncKey = Sync.class .. "|" .. Sync.id .. "|" .. tostring( Sync.calMM )
+		if acemenupanel.AmmoData.AdoptedGunKey ~= SyncKey and ACFEnts.Guns[Sync.id] and Classes.GunClass[Sync.class] then
+			acemenupanel.AmmoData["ClassData"]  = Classes.GunClass[Sync.class].id
+			acemenupanel.AmmoData["Classname"]  = Classes.GunClass[Sync.class].name
+			acemenupanel.AmmoData["GunId"]      = Sync.id
+			acemenupanel.AmmoData["GunCalMM"]   = Sync.calMM
+			acemenupanel.AmmoData["Data"]       = ACFEnts.Guns[Sync.id]["round"]
+			acemenupanel.AmmoData.AdoptedGunKey   = SyncKey
+		end
+	end
+
 	-- Gun keys belonging to a class, in stable order. Scalable classes carry
 	-- exactly one synthetic def keyed by the class letter.
 	local function ClassGunKeys( classId )
@@ -1519,6 +1536,10 @@ do
 		-- full-precision noise into the keyed ids that ride crates and dupes.
 		acemenupanel.AmmoData["GunCalMM"] = math.floor( val * 10 + 0.5 ) / 10
 		if GunCalSlider.ACEProgrammatic then return end
+
+		-- Close the loop: the gun menu adopts this convar when it opens, so a
+		-- caliber dialed from the ammo side shows up on the gun node too.
+		RunConsoleCommand( "acemenu_guncal", tostring( acemenupanel.AmmoData["GunCalMM"] ) )
 
 		MainPanel:UpdateAmmoProxy()
 		MainPanel:UpdateAttribs()

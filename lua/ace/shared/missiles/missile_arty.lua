@@ -530,15 +530,15 @@ ACE.DefineGun("ATACMS RA", {						-- id
 		predictiondelay		= 0.25,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
 
 		largeworld			= {
-			-- Fit to the published ATACMS unitary envelope: Mach 3 class speed (armyrecognition.com MGM-140) with the practical
-			-- coverage fitted at 150 km; the published 300 km maximum range (USAASC) exceeds any practical in-game engagement.
+			-- Fit to the published ATACMS unitary envelope: Mach 3 class speed (armyrecognition.com MGM-140),
+			-- covering the full published 300 km maximum range (USAASC).
 			-- The ballistic boost-coast profile is approximated in the flat-fire model; thrust, drag and fusetime are derived.
 			boostacceleration				= 0,
 			boostertime				= 0,
 			thrust				= 102.6,
 			burntime				= 10,
-			fusetime				= 180,
-			dragcoef				= 0.000002,
+			fusetime				= 370,
+			dragcoef				= 0.00000144,
 		},
 
 		penmul            = math.sqrt(1),			-- HEAT velocity multiplier. Squared relation to penetration (math.sqrt(2) means 2x pen)

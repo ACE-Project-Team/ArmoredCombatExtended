@@ -690,9 +690,9 @@ class LargeWorldBattlespaceTests(unittest.TestCase):
         values = missile_values(data, "BGM-109 Tomahawk", (
             "launchkick", "thrust", "burntime", "fusetime", "dragcoef", "boostacceleration", "boostertime", "startdelay",
         ))
-        samples, final = simulate_missile(values, (300.0, 600.0,))
+        samples, final = simulate_missile(values, (300.0, 6560.0,))
 
-        self.assertAlmostEqual(145000, samples[600.0][0], delta=7000.0)
+        self.assertAlmostEqual(1600000, samples[6560.0][0], delta=80000.0)
         self.assertAlmostEqual(244, samples[300.0][1], delta=15.0)
 
     def test_harpoon_large_world_fit_matches_public_flight_envelope(self):
@@ -720,9 +720,9 @@ class LargeWorldBattlespaceTests(unittest.TestCase):
         values = missile_values(data, "3M-54 Kalibr", (
             "launchkick", "thrust", "burntime", "fusetime", "dragcoef", "boostacceleration", "boostertime", "startdelay",
         ))
-        samples, final = simulate_missile(values, (300.0, 600.0,))
+        samples, final = simulate_missile(values, (300.0, 1280.0,))
 
-        self.assertAlmostEqual(140000, samples[600.0][0], delta=7000.0)
+        self.assertAlmostEqual(300000, samples[1280.0][0], delta=15000.0)
         self.assertAlmostEqual(235, samples[300.0][1], delta=15.0)
 
     def test_blackshark_large_world_fit_matches_public_flight_envelope(self):
@@ -799,9 +799,9 @@ class LargeWorldBattlespaceTests(unittest.TestCase):
         values = missile_values(data, "ATACMS RA", (
             "launchkick", "thrust", "burntime", "fusetime", "dragcoef", "boostacceleration", "boostertime", "startdelay",
         ))
-        samples, final = simulate_missile(values, (180.0,))
+        samples, final = simulate_missile(values, (370.0,))
 
-        self.assertAlmostEqual(150000, samples[180.0][0], delta=7500.0)
+        self.assertAlmostEqual(300000, samples[370.0][0], delta=15000.0)
 
     def test_ninem79_large_world_fit_matches_public_flight_envelope(self):
         data = (LUA / "ace" / "shared" / "missiles" / "missile_arty.lua").read_text(encoding="utf-8")

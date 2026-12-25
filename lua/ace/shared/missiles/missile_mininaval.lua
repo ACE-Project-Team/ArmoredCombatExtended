@@ -73,13 +73,13 @@ ACE.DefineGun("Scaled BGM-109 Tomahawk", {						-- id
 		largeworld			= {
 			-- Same fitted values as the parent definition; the scaled airframe shares its kinematics.
 			-- Fit to the published Tomahawk cruise profile: 880 km/h (~244 m/s) turbojet cruise speed (navy.mil fact file; globalsecurity.org).
-			-- The turbojet sustains the entire flight, so the burn covers the whole fusetime. fusetime is a derived gameplay endurance
-			-- covering ~145 km; the published 1600 km range is beyond any practical in-game engagement.
+			-- The turbojet sustains the entire flight, so the burn covers the whole fusetime.
+			-- fusetime is derived from the full published 1600 km range at cruise speed.
 			boostacceleration				= 0,
 			boostertime				= 0,
 			thrust				= 39.9,
-			burntime				= 600, -- Turbojet sustains the entire flight.
-			fusetime				= 600,
+			burntime				= 6560, -- Turbojet sustains the entire flight.
+			fusetime				= 6560,
 			dragcoef				= 0.000668,
 		},
 
@@ -361,14 +361,15 @@ ACE.DefineGun("Scaled 3M-54 Kalibr", {						-- id
 		largeworld			= {
 			-- Same fitted values as the parent definition; the scaled airframe shares its kinematics.
 			-- Fit to the published 3M-54 cruise profile: Mach 0.6-0.8 subsonic cruise fitted at 235 m/s (CSIS Missile Threat SS-N-27).
-			-- The turbojet sustains the entire flight, so burn covers the whole fusetime. fusetime is a derived gameplay endurance;
+			-- The turbojet sustains the entire flight, so burn covers the whole fusetime, covering the full
+			-- published ~300 km domestic range. fusetime is derived from range at cruise speed;
 			-- the supersonic terminal dart stage is not representable in the ACE single-stage model.
 			boostacceleration				= 0,
 			boostertime				= 0,
-			thrust				= 42.5,
-			burntime				= 600, -- Turbojet sustains the entire flight.
-			fusetime				= 600,
-			dragcoef				= 0.000764,
+			thrust				= 42.1,
+			burntime				= 1280, -- Turbojet sustains the entire flight.
+			fusetime				= 1280,
+			dragcoef				= 0.000761,
 		},
 
 		penmul            = math.sqrt(1),			-- HEAT velocity multiplier. Squared relation to penetration (math.sqrt(2) means 2x pen)

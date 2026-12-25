@@ -921,18 +921,31 @@ function ENT:UpdateOverlayText()
 	local clipLeft	= isEmpty and 0 or (self.MagSize - self.CurrentShot)
 	local ammoLeft	= (self.Ammo or 0) + clipLeft
 	local isReloading	= not isEmpty and CurTime() < self.NextFire and (self.MagSize == 1 or (self.LastLoadDuration > self.ReloadTime))
-	local gunStatus	= isReloading and "reloading" or (clipLeft .. " in gun")
+	local gunStatus	= clipLeft .. " in gun"
+
+	if isReloading then
+		-- The overlay recomposes once a second with the think tick, so this
+		-- percentage ticks live at no extra cost.
+		local dur = self.LastLoadDuration
+		if dur and dur > 0 then
+			local frac = math.Clamp( 1 - ( self.NextFire - CurTime() ) / dur, 0, 1 )
+			gunStatus = string.format( "reloading %d%%", math.floor( frac * 100 + 0.5 ) )
+		else
+			gunStatus = "reloading"
+		end
+	end
 
 	local text = roundType .. " - " .. ammoLeft .. (ammoLeft == 1 and " shot left" or " shots left ( " .. gunStatus .. " )")
 
 	local statsLine = "RPM: " .. math.Round( self.RateOfFire or 0, 2 )
 
 	-- The reference bore is the resolved def pivot length, where mvmod is 1
-	-- by construction - same percentage framing as the spawn menu.
+	-- by construction - same percentage framing as the spawn menu. Fixed-length
+	-- classes are always at standard, so the line would be boilerplate there.
 	if self.ScalableSpec and self.MuzVelMod then
 		local lim = ACE.GunScale and ACE.GunScale.Limits( self.Id )
 		local baselen = lim and lim.baselen
-		if baselen then
+		if baselen and lim.lenmin < lim.lenmax then
 			local pct = ( self.MuzVelMod - 1 ) * 100
 			if math.abs( pct ) < 0.5 then
 				statsLine = statsLine .. string.format( "  ·  MV: standard (L%g)", baselen )

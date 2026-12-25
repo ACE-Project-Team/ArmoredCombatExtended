@@ -361,6 +361,19 @@ ACE.DefineGun("SS-40 RA", {								-- id
 		inertialcapable		= true,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		predictiondelay		= 0.25,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
 
+		largeworld			= {
+			-- Fit to the published ASTROS SS-40 envelope: 35 km maximum range at 2400 km/h (667 m/s) rocket speed
+			-- (weaponsystems.net ASTROS; army-technology.com Astros II). The real SS-40 is unguided ballistic; the fit
+			-- covers the kinematics of ACE's GPS-guided representation. thrust, burntime and fusetime are derived.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 161.4,
+			burntime				= 4,
+			fusetime				= 60,
+			dragcoef				= 0.000006,
+		},
+
+
 		penmul            = math.sqrt(0.2),					-- 139 HEAT velocity multiplier. Squared relation to penetration (math.sqrt(2) means 2x pen)
 	},
 
@@ -433,6 +446,20 @@ ACE.DefineGun("M31 RA", {							-- id
 		dragcoef			= 0.002,						-- percent speed loss per second
 		inertialcapable		= true,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		predictiondelay		= 0.25,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Fit to the published GMLRS Unitary envelope: 84 km maximum range (NDIA precision-fires portfolio) with approach
+			-- velocities near Mach 2.5 (globalsecurity.org M31). fusetime is derived from range at the published speed;
+			-- the flat-fire model cannot reproduce the lofted ballistic trajectory, so coverage is time-extended instead.
+			-- thrust, burntime and drag are derived.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 137.4,
+			burntime				= 6,
+			fusetime				= 105,
+			dragcoef				= 0.000001,
+		},
+
 
 	},
 

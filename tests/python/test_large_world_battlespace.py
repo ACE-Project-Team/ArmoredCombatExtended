@@ -812,5 +812,24 @@ class LargeWorldBattlespaceTests(unittest.TestCase):
 
         self.assertAlmostEqual(120000, samples[150.0][0], delta=6000.0)
 
+
+    def test_m31_large_world_fit_matches_public_flight_envelope(self):
+        data = (LUA / "ace" / "shared" / "missiles" / "missile_arty.lua").read_text(encoding="utf-8")
+        values = missile_values(data, "M31 RA", (
+            "launchkick", "thrust", "burntime", "fusetime", "dragcoef", "boostacceleration", "boostertime", "startdelay",
+        ))
+        samples, final = simulate_missile(values, (105.0,))
+
+        self.assertAlmostEqual(84000, samples[105.0][0], delta=4200.0)
+
+    def test_ss40_large_world_fit_matches_public_flight_envelope(self):
+        data = (LUA / "ace" / "shared" / "missiles" / "missile_arty.lua").read_text(encoding="utf-8")
+        values = missile_values(data, "SS-40 RA", (
+            "launchkick", "thrust", "burntime", "fusetime", "dragcoef", "boostacceleration", "boostertime", "startdelay",
+        ))
+        samples, final = simulate_missile(values, (60.0,))
+
+        self.assertAlmostEqual(35000, samples[60.0][0], delta=1750.0)
+
 if __name__ == "__main__":
     unittest.main()

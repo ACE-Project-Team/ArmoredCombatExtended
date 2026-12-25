@@ -1,0 +1,15 @@
+JOBS = [
+("M31 RA",
+ ["Fit to the published GMLRS Unitary envelope: 84 km maximum range (NDIA precision-fires portfolio) with approach",
+  "velocities near Mach 2.5 (globalsecurity.org M31). fusetime is derived from range at the published speed;",
+  "the flat-fire model cannot reproduce the lofted ballistic trajectory, so coverage is time-extended instead.",
+  "thrust, burntime and drag are derived."],
+ [("boostacceleration","0",None),("boostertime","0",None),("thrust","137.4",None),("burntime","6",None),
+  ("fusetime","105",None),("dragcoef","0.000001",None)]),
+("SS-40 RA",
+ ["Fit to the published ASTROS SS-40 envelope: 35 km maximum range at 2400 km/h (667 m/s) rocket speed",
+  "(weaponsystems.net ASTROS; army-technology.com Astros II). The real SS-40 is unguided ballistic; the fit",
+  "covers the kinematics of ACE's GPS-guided representation. thrust, burntime and fusetime are derived."],
+ [("boostacceleration","0",None),("boostertime","0",None),("thrust","161.4",None),("burntime","4",None),
+  ("fusetime","60",None),("dragcoef","0.000006",None)]),
+]

@@ -207,7 +207,12 @@ function this:GetGuidance(missile)
 		if self.LineDir then
 			local AlongDist = (self.TPos - MPos):Dot(self.LineDir)
 			local Lead = Speed * self.TerminalLeadTime * 39.3701
-			self.TargetPos = self.TPos - self.LineDir * (AlongDist - Lead)
+			-- In a diving capture gravity rotates the flight vector down faster than the
+			-- fins realign it, so the missile settles parallel below the line by a fraction
+			-- of the lead distance. The droop scales with dive steepness and vanishes in
+			-- shallow flight, so the carrot lift does too.
+			local SagLift = Lead * 0.2 * math.min(math.abs(self.LineDir.z) / 0.45, 1)
+			self.TargetPos = self.TPos - self.LineDir * (AlongDist - Lead) + Vector(0, 0, SagLift)
 		else
 			self.TargetPos = self.TPos
 		end

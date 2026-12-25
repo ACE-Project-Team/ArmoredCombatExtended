@@ -33,6 +33,9 @@ this.ClimbAngle = 35
 -- Seconds of flight ahead the steer target point is placed at.
 this.SteerTime = 5
 
+-- Seconds of flight the terminal carrot point is placed ahead along the collision line.
+this.TerminalLeadTime = 2
+
 function this:Init()
 
 end
@@ -46,6 +49,8 @@ function this:Configure(missile)
 
 	self.FirstGuidance = true
 	self.InitialDist = nil
+	self.LineDir = nil
+	self.Terminal = false
 
 	local UnitsPerMeter = 39.3701
 
@@ -109,9 +114,32 @@ function this:GetGuidance(missile)
 	local AltitudeAboveTarget = MPos.z - self.TPos.z
 
 	-- Terminal phase: once the target is close enough that the dive geometry is
-	-- reasonable, guide directly onto it.
+	-- reasonable, commit to the collision line through the target and track a carrot
+	-- point sliding down it. Pure pursuit of the point needs ever-tighter turns as
+	-- range closes, so a near miss re-enters the same geometry and the missile orbits
+	-- the target at its own turn-radius. Riding a straight line makes terminal
+	-- curvature vanish instead, and since the line continues past the target, a miss
+	-- ends in a near impact rather than circling.
 	if HorizDist < math.max(AltitudeAboveTarget * 2, Speed * 4 * 39.3701) then
-		self.TargetPos = self.TPos
+		self.Terminal = true
+	end
+
+	if self.Terminal then
+		if not self.LineDir then
+			local LOS = self.TPos - MPos
+
+			if LOS:LengthSqr() > 1 then
+				self.LineDir = LOS:GetNormalized()
+			end
+		end
+
+		if self.LineDir then
+			local AlongDist = (self.TPos - MPos):Dot(self.LineDir)
+			local Lead = Speed * self.TerminalLeadTime * 39.3701
+			self.TargetPos = self.TPos - self.LineDir * (AlongDist - Lead)
+		else
+			self.TargetPos = self.TPos
+		end
 	elseif MPos.z < CruiseAltitude and not self.ReachedCruise then
 		-- Climb phase: steer up at the climb angle until cruise altitude is reached.
 		local ClimbSlope = math.tan(math.rad(self.ClimbAngle))

@@ -42,6 +42,9 @@ this.MaxDescendAngle = 12
 -- Seconds of flight remaining where the missile commits to a direct path.
 this.TerminalTime = 4
 
+-- Seconds of flight the terminal carrot point is placed ahead along the collision line.
+this.TerminalLeadTime = 2
+
 function this:Init()
 
 end
@@ -55,6 +58,7 @@ function this:Configure(missile)
 
 	self.FirstGuidance = true
 	self.SmoothAngle = nil
+	self.LineDir = nil
 	self.NextScan = 0
 	self.DirectPath = false
 
@@ -186,7 +190,27 @@ function this:GetGuidance(missile)
 	end
 
 	if self.DirectPath then
-		self.TargetPos = self.TPos
+		-- Freeze the line of sight at the moment of commit into a collision line through
+		-- the target, then track a carrot point sliding down it. Pure pursuit of the point
+		-- needs ever-tighter turns as range closes, so a near miss re-enters the same
+		-- geometry and the missile orbits the target at its own turn-radius. Riding a
+		-- straight line makes terminal curvature vanish instead, and since the line
+		-- continues past the target, a miss ends in a near impact rather than circling.
+		if not self.LineDir then
+			local LOS = self.TPos - MPos
+
+			if LOS:LengthSqr() > 1 then
+				self.LineDir = LOS:GetNormalized()
+			end
+		end
+
+		if self.LineDir then
+			local AlongDist = (self.TPos - MPos):Dot(self.LineDir)
+			local Lead = Speed * self.TerminalLeadTime * 39.3701
+			self.TargetPos = self.TPos - self.LineDir * (AlongDist - Lead)
+		else
+			self.TargetPos = self.TPos
+		end
 	else
 		local ClimbAngle = self.ScanAngle
 

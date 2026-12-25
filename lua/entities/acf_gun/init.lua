@@ -937,23 +937,26 @@ function ENT:UpdateOverlayText()
 
 	local text = roundType .. " - " .. ammoLeft .. (ammoLeft == 1 and " shot left" or " shots left ( " .. gunStatus .. " )")
 
-	local statsLine = "RPM: " .. math.Round( self.RateOfFire or 0, 2 )
-
 	-- The reference bore is the resolved def pivot length, where mvmod is 1
 	-- by construction - same percentage framing as the spawn menu. Fixed-length
 	-- classes are always at standard, so the line would be boilerplate there.
+	local mvFragment
+
 	if self.ScalableSpec and self.MuzVelMod then
 		local lim = ACE.GunScale and ACE.GunScale.Limits( self.Id )
 		local baselen = lim and lim.baselen
 		if baselen and lim.lenmin < lim.lenmax then
 			local pct = ( self.MuzVelMod - 1 ) * 100
 			if math.abs( pct ) < 0.5 then
-				statsLine = statsLine .. string.format( "  ·  MV: standard (L%g)", baselen )
+				mvFragment = string.format( "  ·  MV: standard (L%g)", baselen )
 			else
-				statsLine = statsLine .. string.format( "  ·  MV: %+.0f%% vs L%g", pct, baselen )
+				mvFragment = string.format( "  ·  MV: %+.0f%% vs L%g", pct, baselen )
 			end
 		end
 	end
+
+	-- Without the MV half the abbreviation earns nothing, so spell it out.
+	local statsLine = ( mvFragment and "RPM: " or "Rounds Per Minute: " ) .. math.Round( self.RateOfFire or 0, 2 ) .. ( mvFragment or "" )
 
 	text = text .. "\n" .. statsLine
 

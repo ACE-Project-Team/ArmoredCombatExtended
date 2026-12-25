@@ -69,6 +69,20 @@ ACE.DefineGun("Scaled BGM-109 Tomahawk", {						-- id
 		inertialcapable		= true,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		datalink			= false,
 		predictiondelay		= 0.5,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Same fitted values as the parent definition; the scaled airframe shares its kinematics.
+			-- Fit to the published Tomahawk cruise profile: 880 km/h (~244 m/s) turbojet cruise speed (navy.mil fact file; globalsecurity.org).
+			-- The turbojet sustains the entire flight, so the burn covers the whole fusetime. fusetime is a derived gameplay endurance
+			-- covering ~145 km; the published 1600 km range is beyond any practical in-game engagement.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 39.9,
+			burntime				= 600, -- Turbojet sustains the entire flight.
+			fusetime				= 600,
+			dragcoef				= 0.000668,
+		},
+
 		penmul            = math.sqrt(1),			-- HEAT velocity multiplier. Squared relation to penetration (math.sqrt(2) means 2x pen)
 		waterthrusttype 	= 1, 	--0-stops underwater, 1-booster only underwater - DEFAULT, 2-works above and below, 3-underwater only, 4-booster all and under thrust only
 	},
@@ -152,6 +166,19 @@ ACE.DefineGun("Scaled AGM-84 Harpoon", {						-- id
 		inertialcapable		= true,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		datalink			= false,
 		predictiondelay		= 0.5,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Same fitted values as the parent definition; the scaled airframe shares its kinematics.
+			-- Fit to the published Harpoon profile: Mach 0.85 high-subsonic cruise (CSIS Missile Threat; navy.mil fact file),
+			-- covering the full published 124 km air-launched range. The turbojet sustains the entire flight, so burn covers the whole fusetime.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 61.3,
+			burntime				= 430, -- Turbojet sustains the entire flight.
+			fusetime				= 430,
+			dragcoef				= 0.000725,
+		},
+
 		penmul            = math.sqrt(1),			-- HEAT velocity multiplier. Squared relation to penetration (math.sqrt(2) means 2x pen)
 		waterthrusttype 	= 1, 	--0-stops underwater, 1-booster only underwater - DEFAULT, 2-works above and below, 3-underwater only, 4-booster all and under thrust only
 	},
@@ -236,6 +263,19 @@ ACE.DefineGun("Scaled Storm Shadow ASM", {						-- id
 		inertialcapable		= true,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		datalink			= true,
 		predictiondelay		= 0.25,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Same fitted values as the parent definition; the scaled airframe shares its kinematics.
+			-- Fit to the export Storm Shadow envelope: 250 km class range at Mach 0.8-0.95 cruise (globalsecurity.org Storm Shadow specs).
+			-- The TRI 60 turbojet sustains the entire flight, so burn covers the whole fusetime.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 14.3,
+			burntime				= 900, -- Turbojet sustains the entire flight.
+			fusetime				= 900,
+			dragcoef				= 0.000187,
+		},
+
 		penmul            = math.sqrt(1),			-- HEAT velocity multiplier. Squared relation to penetration (math.sqrt(2) means 2x pen)
 	},
 
@@ -317,6 +357,20 @@ ACE.DefineGun("Scaled 3M-54 Kalibr", {						-- id
 		inertialcapable		= true,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		datalink			= false,
 		predictiondelay		= 0.5,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Same fitted values as the parent definition; the scaled airframe shares its kinematics.
+			-- Fit to the published 3M-54 cruise profile: Mach 0.6-0.8 subsonic cruise fitted at 235 m/s (CSIS Missile Threat SS-N-27).
+			-- The turbojet sustains the entire flight, so burn covers the whole fusetime. fusetime is a derived gameplay endurance;
+			-- the supersonic terminal dart stage is not representable in the ACE single-stage model.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 42.5,
+			burntime				= 600, -- Turbojet sustains the entire flight.
+			fusetime				= 600,
+			dragcoef				= 0.000764,
+		},
+
 		penmul            = math.sqrt(1),			-- HEAT velocity multiplier. Squared relation to penetration (math.sqrt(2) means 2x pen)
 		waterthrusttype 	= 1, 	--0-stops underwater, 1-booster only underwater - DEFAULT, 2-works above and below, 3-underwater only, 4-booster all and under thrust only
 	},
@@ -396,6 +450,20 @@ ACE.DefineGun("Scaled Black Shark Torp", {						-- id
 		dragcoef			= 0.001,						-- percent speed loss per second
 		inertialcapable		= true,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		predictiondelay		= 0.25,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Same fitted values as the parent definition; the scaled airframe shares its kinematics.
+			-- Fit to the published Black Shark envelope: 50+ knots fitted at 50 kt (25.7 m/s) with 50 km range
+			-- (en.wikipedia.org/wiki/Black_Shark_torpedo; naval-technology.com). The electric motor runs continuously,
+			-- so burn covers the whole fusetime and the fitted thrust/drag ratio holds the published speed.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 1,
+			burntime				= 1950, -- Motor runs continuously.
+			fusetime				= 1950,
+			dragcoef				= 0.00155,
+		},
+
 		waterthrusttype 	= 4, 	--0-stops underwater, 1-booster only underwater - DEFAULT, 2-works above and below, 3-underwater only, 4-booster all and under thrust only
 		buoyancy			= 1,
 	},
@@ -470,6 +538,20 @@ ACE.DefineGun("Scaled G7a Torp", {						-- id
 		dragcoef			= 0.001,						-- percent speed loss per second
 		inertialcapable		= true,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		predictiondelay		= 0.25,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Same fitted values as the parent definition; the scaled airframe shares its kinematics.
+			-- Fit to the published G7a middle speed setting: 40 knots (20.6 m/s) with 8000 m range (uboat.net; NavWeaps WWII torpedo tables).
+			-- The published settings are 44 kt/6 km, 40 kt/8 km and 30 kt/14 km; the wartime-standard 40 kt setting is fitted here.
+			-- The motor runs continuously, so burn covers the whole fusetime.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 1.1,
+			burntime				= 390, -- Motor runs continuously.
+			fusetime				= 390,
+			dragcoef				= 0.002555,
+		},
+
 		waterthrusttype 	= 4, 	--0-stops underwater, 1-booster only underwater - DEFAULT, 2-works above and below, 3-underwater only, 4-booster all and under thrust only
 		buoyancy			= 1,
 	},
@@ -544,6 +626,19 @@ ACE.DefineGun("Scaled Mk13 Torp", {						-- id
 		dragcoef			= 0.001,						-- percent speed loss per second
 		inertialcapable		= true,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		predictiondelay		= 0.25,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Same fitted values as the parent definition; the scaled airframe shares its kinematics.
+			-- Fit to the published Mark 13 Mod 1+ envelope: 33.5 knots (17.2 m/s) with 6300 yard (5760 m) range
+			-- (National Museum of the USAF fact sheet). The motor runs continuously, so burn covers the whole fusetime.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 1,
+			burntime				= 335, -- Motor runs continuously.
+			fusetime				= 335,
+			dragcoef				= 0.003436,
+		},
+
 		waterthrusttype 	= 4, 	--0-stops underwater, 1-booster only underwater - DEFAULT, 2-works above and below, 3-underwater only, 4-booster all and under thrust only
 		buoyancy			= 1,
 	},
@@ -620,6 +715,21 @@ ACE.DefineGun("Scaled 9M317ME SAM", {							-- id
 		inertialcapable		= true,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		datalink			= true,
 		predictiondelay		= 0.35,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Same fitted values as the parent definition; the scaled airframe shares its kinematics.
+			-- Fit to the published 9M317ME envelope: 50 km maximum missile range at Mach 4.5 / 1550 m/s (missilery.info Shtil-1).
+			-- thrust, burntime and fusetime are derived; the low fitted drag stands in for the high-altitude profile ACE cannot represent.
+			-- radarseekrange is derived to cover the engagement envelope.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 129.4,
+			burntime				= 15,
+			fusetime				= 50,
+			dragcoef				= 0.000022,
+			radarseekrange				= 50000, -- Derived, not a cited statistic.
+		},
+
 	},
 
 	ent                = "acf_missile_to_rack",				-- A workaround ent which spawns an appropriate rack for the missile.
@@ -694,6 +804,19 @@ ACE.DefineGun("Scaled 5V55 SAM", {							-- id
 		inertialcapable		= true,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		datalink			= true,
 		predictiondelay		= 0.35,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Same fitted values as the 5V55 SAM definition; the scaled airframe shares its kinematics.
+			-- Fit to the published 5V55R envelope: 75 km maximum range (CSIS Missile Threat S-300) at 1860 m/s
+			-- (globalsecurity.org S-300 missile list). thrust, burntime and fusetime are derived; motor data is not published.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 168,
+			burntime				= 12,
+			fusetime				= 62,
+			dragcoef				= 0.000012,
+		},
+
 	},
 
 	ent                = "acf_missile_to_rack",				-- A workaround ent which spawns an appropriate rack for the missile.

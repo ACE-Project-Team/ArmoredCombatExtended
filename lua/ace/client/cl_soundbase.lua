@@ -108,13 +108,12 @@ do
 		return (Dist / 13503) * ACE.DelayMultipler
 	end
 
-	-- Loudness compression for distant events in large-world mode. The volume parameter is
-	-- linear amplitude, so the physically correct 1/d decay falls below audibility within a
-	-- few kilometers even though real gunfire and artillery remain plainly audible there;
-	-- the near field clamps at full volume long before the true loudness differences are
-	-- expressed. Normal-mode behavior is unchanged.
+	-- Loudness compression for distant events. The volume parameter is linear amplitude,
+	-- so the physically correct 1/d decay falls below audibility within a few hundred meters
+	-- even though real gunfire and artillery remain plainly audible for kilometers; the near
+	-- field clamps at full volume long before the true loudness differences are expressed.
 	function ACE.SDistanceCompress( Volume )
-		if Volume < 1 and ACE.IsLargeWorldActive and ACE.IsLargeWorldActive() then
+		if Volume < 1 then
 			return math.sqrt( Volume )
 		end
 

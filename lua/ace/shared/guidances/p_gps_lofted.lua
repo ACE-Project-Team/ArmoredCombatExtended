@@ -5,7 +5,7 @@ local ClassName = "GPS_Lofted"
 ACE = ACE or {}
 ACE.Guidance = ACE.Guidance or {}
 
-local this = ACE.Guidance[ClassName] or inherit.NewSubOf(ACE.Guidance.GPS)
+local this = ACE.Guidance[ClassName] or inherit.NewSubOf(ACE.Guidance.Wire)
 ACE.Guidance[ClassName] = this
 
 this.Name = ClassName

@@ -90,10 +90,52 @@ def fit(pins, anchors, fit_keys, bounds):
         err, _ = evaluate(values, anchors)
         return err
 
-    x0 = [base.get(k, (lo + hi) / 2) for k, (lo, hi) in zip(fit_keys, bounds)]
-    result = minimize(cost, x0, method="Powell", bounds=bounds,
-                      options={"maxiter": 4000, "xtol": 1e-5, "ftol": 1e-8})
-    values = pack(result.x)
+    if len(fit_keys) == 2:
+        # Zoom-grid: coarse pass then three refinement passes shrinking the
+        # window around the best point. Bounded cost and robust on the noisy
+        # discrete-simulation surface, where Powell/Nelder-Mead thrash.
+        import itertools
+
+        def axis(lo, hi, n, log):
+            if log:
+                import math
+                return [math.exp(math.log(lo) + (math.log(hi) - math.log(lo)) * i / (n - 1)) for i in range(n)]
+            return [lo + (hi - lo) * i / (n - 1) for i in range(n)]
+
+        windows = [(lo, hi) for lo, hi in bounds]
+        best_x = None
+        best_err = float("inf")
+        log_axes = [key == "dragcoef" for key in fit_keys]
+        for iteration in range(6):
+            n = 8 if iteration == 0 else 5
+            axes = [axis(lo, hi, n, log) for (lo, hi), log in zip(windows, log_axes)]
+            for combo in itertools.product(*axes):
+                err = cost(list(combo))
+                if err < best_err:
+                    best_err = err
+                    best_x = list(combo)
+            # shrink each window to +/- one grid step around the best point
+            new_windows = []
+            for xi, vals, (lo, hi) in zip(best_x, axes, windows):
+                idx = min(range(len(vals)), key=lambda i: abs(vals[i] - xi))
+                if len(vals) > 1:
+                    step = (vals[-1] - vals[0]) / (len(vals) - 1)
+                else:
+                    step = (hi - lo)
+                new_lo = max(lo, xi - step)
+                new_hi = min(hi, xi + step)
+                if new_hi - new_lo <= 0:
+                    new_hi = new_lo + abs(step) * 0.1 + 1e-12
+                new_windows.append((new_lo, new_hi))
+            windows = new_windows
+
+        result_x = best_x
+    else:
+        x0 = [base.get(k, (lo + hi) / 2) for k, (lo, hi) in zip(fit_keys, bounds)]
+        result = minimize(cost, x0, method="Powell", bounds=bounds,
+                          options={"maxiter": 500, "xtol": 1e-4, "ftol": 1e-5})
+        result_x = result.x
+    values = pack(result_x)
     err, series = evaluate(values, anchors)
     return values, err, series
 

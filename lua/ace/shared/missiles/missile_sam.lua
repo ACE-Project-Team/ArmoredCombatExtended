@@ -149,6 +149,24 @@ ACE.DefineGun("Mistral SAM", {								-- id
 		dragcoef			= 0.0015,						-- percent speed loss per second
 		inertialcapable		= true,						-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		predictiondelay		= 0.1,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Fit to the MBDA datasheet envelope: 6.5 km maximum intercept range at Mach 2.5 (~850 m/s), with 6 km reached in 9 s
+			-- (army-technology.com Mistral; docslib mirror of the MBDA product sheet) and 14 s maximum flight time (missilery.info).
+			-- launchkick and startdelay follow the published launch sequence: 40 m/s in-tube eject, sustainer ignition under 0.4 s later.
+			-- thrust, burntime and drag are derived; motor data is not published. irseekrange is derived to cover the engagement envelope.
+			launchkick				= 40,
+			startdelay				= 0.4,
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 400,
+			burntime				= 7,
+			fusetime				= 14, -- Published maximum flight time.
+			dragcoef				= 0.00053,
+			irseekrange				= 6500,
+			irheatrange				= 8000, -- Derived, not a cited statistic.
+		},
+
 	},
 
 	ent        = "acf_missile_to_rack",						-- A workaround ent which spawns an appropriate rack for the missile.
@@ -222,6 +240,21 @@ ACE.DefineGun("TY-90 AAM", {								-- id
 		dragcoef			= 0.002,						-- percent speed loss per second
 		inertialcapable		= false,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		predictiondelay		= 0.25,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Fit to the manufacturer envelope: 6 km maximum range (AVIC product page) at Mach 2 class speed.
+			-- thrust, burntime and fusetime are derived; no motor or flight-time data is published.
+			-- irseekrange is derived to cover the engagement envelope.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 514,
+			burntime				= 8,
+			fusetime				= 12,
+			dragcoef				= 0.001087,
+			irseekrange				= 6000,
+			irheatrange				= 7500, -- Derived, not a cited statistic.
+		},
+
 	},
 
 	ent        = "acf_missile_to_rack",				-- A workaround ent which spawns an appropriate rack for the missile.
@@ -297,6 +330,19 @@ ACE.DefineGun("Strela-1 SAM", {								-- id
 		inertialcapable		= false,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		predictiondelay		= 0.25,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
 
+		largeworld			= {
+			-- Fit to the published 9M31 envelope: 4200 m maximum effective range at Mach 1.8 (globalsecurity.org SA-9 specs),
+			-- cross-checked against the published 420 m/s average speed (vojska.net), which this fit reproduces exactly.
+			-- burntime and fusetime are derived. irseekrange is derived to cover the engagement envelope.
+			thrust				= 115,
+			burntime				= 8,
+			fusetime				= 11,
+			dragcoef				= 0.000253,
+			irseekrange				= 4200,
+			irheatrange				= 5500, -- Derived, not a cited statistic.
+		},
+
+
 	},
 
 	ent			= "acf_missile_to_rack",					-- A workaround ent which spawns an appropriate rack for the missile.
@@ -367,6 +413,18 @@ ACE.DefineGun("VT-1 SAM", {										-- id
 		inertialcapable		= false,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		datalink			= true,
 		predictiondelay		= 0.25,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Fit to the published Crotale NG/VT-1 envelope: Mach 3.5 maximum speed, 8 km interception point reached in 10.3 s,
+			-- maximum range beyond 11 km (army-technology.com Crotale). thrust, burntime and fusetime are derived; motor data is not published.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 443,
+			burntime				= 3,
+			fusetime				= 16,
+			dragcoef				= 0.000117,
+		},
+
 	},
 
 	ent        = "acf_missile_to_rack",					-- A workaround ent which spawns an appropriate rack for the missile.
@@ -443,6 +501,19 @@ ACE.DefineGun("9M311 SAM", {										-- id
 		inertialcapable		= false,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		datalink			= true,
 		predictiondelay		= 0.1,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Fit to the published Tunguska missile flight profile: boost to 900 m/s in under 3 s, then a pure unpowered coast
+			-- with ~600 m/s average speed over the 8 km envelope (weaponsystems.net 9M311). The real missile has no sustainer,
+			-- so the main motor is zeroed and the entire impulse sits in the boost phase.
+			boostacceleration				= 363,
+			boostertime				= 2.5, -- Published as under 3 s to 900 m/s.
+			thrust				= 0, -- No sustainer; flight is a coast after booster separation.
+			burntime				= 0,
+			fusetime				= 13,
+			dragcoef				= 0.000095,
+		},
+
 	},
 
 	ent        = "acf_missile_to_rack",					-- A workaround ent which spawns an appropriate rack for the missile.
@@ -520,6 +591,19 @@ ACE.DefineGun("9M331 SAM", {								-- id
 		inertialcapable		= true,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		datalink			= true,
 		predictiondelay		= 1.1,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Fit to the published Tor-M1 envelope: 12 km maximum range at 850 m/s missile speed (globalsecurity.org SA-15 specs),
+			-- with the dual-mode motor approximated as a single burn matching the published boost-then-cruise profile to 12 s
+			-- (warhistory.org Tor-M1). fusetime is derived.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 306,
+			burntime				= 12,
+			fusetime				= 15,
+			dragcoef				= 0.000304,
+		},
+
 	},
 
 	ent			= "acf_missile_to_rack",					-- A workaround ent which spawns an appropriate rack for the missile.
@@ -597,6 +681,21 @@ ACE.DefineGun("9M38M1 SAM", {							-- id
 		inertialcapable		= true,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		datalink			= true,
 		predictiondelay		= 0.35,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Fit to the published Buk-M1 envelope: 35 km maximum engagement range at 850 m/s (redstar.gr; globalsecurity.org Buk),
+			-- with the published 15 s dual-thrust motor burn (rwd-mb3.de 9M38 technical data). fusetime is derived from the envelope;
+			-- the low fitted drag stands in for the high-altitude flight profile ACE cannot represent.
+			-- radarseekrange is derived to cover the engagement envelope; real illumination range, not the seeker, is the constraint.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 59,
+			burntime				= 15, -- Published total burn time.
+			fusetime				= 50,
+			dragcoef				= 0.000012,
+			radarseekrange				= 35000, -- Derived, not a cited statistic.
+		},
+
 	},
 
 	ent                = "acf_missile_to_rack",				-- A workaround ent which spawns an appropriate rack for the missile.
@@ -671,6 +770,19 @@ ACE.DefineGun("5V55 SAM", {							-- id
 		inertialcapable		= true,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		datalink			= true,
 		predictiondelay		= 0.35,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Fit to the published 5V55R envelope: 75 km maximum range (CSIS Missile Threat S-300) at 1860 m/s
+			-- (globalsecurity.org S-300 missile list). thrust, burntime and fusetime are derived; motor data is not published.
+			-- The low fitted drag stands in for the high-altitude flight profile ACE cannot represent.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 168,
+			burntime				= 12,
+			fusetime				= 62,
+			dragcoef				= 0.000012,
+		},
+
 	},
 
 	ent                = "acf_missile_to_rack",				-- A workaround ent which spawns an appropriate rack for the missile.
@@ -747,6 +859,19 @@ ACE.DefineGun("StarstreakHVM", {										-- id
 		inertialcapable		= false,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		datalink			= true,
 		predictiondelay		= 0.0,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Fit to the official British Army envelope: 5500 m maximum range with 8 s flight time (army.mod.uk Starstreak HVM).
+			-- The real missile boosts beyond Mach 3 in a fraction of a second and then coasts as three guided darts,
+			-- so the main motor is zeroed and the entire impulse sits in the boost phase; exact boost parameters are derived.
+			boostacceleration				= 1840,
+			boostertime				= 0.6, -- Derived within the published fraction-of-a-second boost description.
+			thrust				= 0, -- No sustainer; the darts coast after boost.
+			burntime				= 0,
+			fusetime				= 8, -- Published flight time.
+			dragcoef				= 0.000167,
+		},
+
 	},
 
 	ent        = "acf_missile_to_rack",					-- A workaround ent which spawns an appropriate rack for the missile.

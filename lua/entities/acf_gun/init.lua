@@ -925,26 +925,36 @@ function ENT:UpdateOverlayText()
 
 	local text = roundType .. " - " .. ammoLeft .. (ammoLeft == 1 and " shot left" or " shots left ( " .. gunStatus .. " )")
 
-	text = text .. "\nRounds Per Minute: " .. math.Round( self.RateOfFire or 0, 2 )
+	local statsLine = "RPM: " .. math.Round( self.RateOfFire or 0, 2 )
 
-	-- Identity (caliber/length) lives in the entity name; this line tracks the
-	-- live physical mass, which the weight tool can change after spawn.
-	if self.ScalableSpec and self.CaliberMM then
-		local phys = self:GetPhysicsObject()
-		local mass = IsValid( phys ) and phys:GetMass() or self.Mass
-		text = text .. string.format( "\nMass: %d kg", math.Round( mass ) )
+	-- The reference bore is the resolved def pivot length, where mvmod is 1
+	-- by construction - same percentage framing as the spawn menu.
+	if self.ScalableSpec and self.MuzVelMod then
+		local lim = ACE.GunScale and ACE.GunScale.Limits( self.Id )
+		local baselen = lim and lim.baselen
+		if baselen then
+			local pct = ( self.MuzVelMod - 1 ) * 100
+			if math.abs( pct ) < 0.5 then
+				statsLine = statsLine .. string.format( "  ·  MV: standard (L%g)", baselen )
+			else
+				statsLine = statsLine .. string.format( "  ·  MV: %+.0f%% vs L%g", pct, baselen )
+			end
+		end
 	end
+
+	text = text .. "\n" .. statsLine
 
 	if ACE.GetGunFirepowerReadout then
 		local readout = ACE.GetGunFirepowerReadout(self)
 		if readout then
-			text = text .. "\nFirepower: " .. string.Comma(math.Round(readout.Points)) .. " pts"
+			-- MinimumApplied is a flag, not a second value: when it engages, the
+			-- points ARE the floor, so a separate numbered line repeats itself.
+			local fpLine = "Firepower: " .. string.Comma(math.Round(readout.Points)) .. " pts"
+			if readout.MinimumApplied then fpLine = fpLine .. " (minimum)" end
+			text = text .. "\n" .. fpLine
 			local roundLine = readout.Round and ACE.GetRoundLethalityLine
 				and ACE.GetRoundLethalityLine(readout.Round, true)
 			if roundLine then text = text .. "\nBest Round: " .. roundLine end
-			if readout.MinimumApplied then
-				text = text .. "\nWeapon Minimum Applied: " .. string.Comma(math.Round(readout.Points)) .. " pts"
-			end
 			local floorLine = ACE.GetRateFloorLine and ACE.GetRateFloorLine(readout, true)
 			if floorLine then text = text .. "\n" .. floorLine end
 		end

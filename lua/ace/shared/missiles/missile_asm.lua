@@ -66,6 +66,18 @@ ACE.DefineGun("AGM-122 ASM", {						-- id
 		dragcoef			= 0.0005,						-- percent speed loss per second
 		inertialcapable		= false,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		predictiondelay		= 0.5,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Fit to the published Sidearm envelope: 16.5 km maximum range at Mach 2.3 (designation-systems.net AGM-122).
+			-- thrust, burntime and fusetime are derived; motor data is not published.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 158.8,
+			burntime				= 5,
+			fusetime				= 25,
+			dragcoef				= 0.000011,
+		},
+
 		penmul            = math.sqrt(0.4),				-- HEAT velocity multiplier. Squared relation to penetration (math.sqrt(2) means 2x pen)
 	},
 
@@ -139,6 +151,19 @@ ACE.DefineGun("AGM-45 ASM", {						-- id
 		dragcoef			= 0.005,						-- percent speed loss per second
 		inertialcapable		= true,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		predictiondelay		= 0.25,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Fit to the AGM-45B envelope: 40 km maximum range at Mach 1.5 (en.wikipedia.org/wiki/AGM-45_Shrike; designation-systems.net).
+			-- fusetime is derived from range at the published speed; thrust, burntime and drag are derived. The low fitted drag
+			-- stands in for the high-altitude launch profile ACE cannot represent.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 65.2,
+			burntime				= 8,
+			fusetime				= 85,
+			dragcoef				= 0.000003,
+		},
+
 		penmul            = math.sqrt(0.4),			-- HEAT velocity multiplier. Squared relation to penetration (math.sqrt(2) means 2x pen)
 	},
 
@@ -211,6 +236,19 @@ ACE.DefineGun("AGM-88 ASM", {						-- id
 		inertialcapable		= true,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		datalink			= true,
 		predictiondelay		= 0.25,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Fit to the HARM medium-profile envelope: 80 km range at Mach 2.9 (en.wikipedia.org/wiki/AGM-88_HARM citing Janes).
+			-- fusetime is derived from range at the published speed; thrust, burntime and drag are derived. The low fitted drag
+			-- stands in for the high-altitude launch profile ACE cannot represent.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 124,
+			burntime				= 8,
+			fusetime				= 95,
+			dragcoef				= 0.000003,
+		},
+
 		penmul            = math.sqrt(0.6),			-- HEAT velocity multiplier. Squared relation to penetration (math.sqrt(2) means 2x pen)
 	},
 
@@ -282,6 +320,19 @@ ACE.DefineGun("KH-31 ASM", {						-- id
 		inertialcapable		= true,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		datalink			= true,
 		predictiondelay		= 0.25,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Fit to the Kh-31P envelope: 110 km maximum range at 1000 m/s (Rosoboronexport catalog).
+			-- The integral ramjet sustains most of the flight, so the burn covers the cruise phase; exact thrust and drag are derived.
+			-- The low fitted drag stands in for the high-altitude profile ACE cannot represent.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 30.4,
+			burntime				= 60, -- Ramjet sustains the cruise phase.
+			fusetime				= 110,
+			dragcoef				= 0.000007,
+		},
+
 		penmul            = math.sqrt(1),			-- HEAT velocity multiplier. Squared relation to penetration (math.sqrt(2) means 2x pen)
 	},
 
@@ -353,6 +404,21 @@ ACE.DefineGun("AGM-65 ASM", {						-- id
 		dragcoef			= 0.0025,						-- percent speed loss per second
 		inertialcapable		= true,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		predictiondelay		= 0.25,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Fit to the Maverick envelope: 22 km maximum range at ~320 m/s (en.wikipedia.org/wiki/AGM-65_Maverick; missilery.info),
+			-- with the published 3.5 s two-mode motor run time (missilery.info AGM-65). fusetime is derived.
+			-- irseekrange is derived to cover the engagement envelope.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 94.6,
+			burntime				= 3.5, -- Published motor run time.
+			fusetime				= 65,
+			dragcoef				= 0.000001,
+			irseekrange				= 22000,
+			irheatrange				= 24000, -- Derived, not a cited statistic.
+		},
+
 		penmul            = math.sqrt(1),			-- HEAT velocity multiplier. Squared relation to penetration (math.sqrt(2) means 2x pen)
 	},
 
@@ -414,6 +480,19 @@ ACE.DefineGun("AS-30 ASM", {						-- id
 		dragcoef			= 0.001,						-- percent speed loss per second
 		inertialcapable		= true,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		predictiondelay		= 0.5,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Fit to the AS-30L envelope: 11 km maximum range covered in the published 22 s flight time (missilery.info AS-30L).
+			-- The booster-plus-sustainer arrangement is approximated as a single burn; published speed figures conflict with the
+			-- range/time pair, so the fit anchors range and time. irseekrange does not apply: guidance is beam-riding/laser.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 87.9,
+			burntime				= 15,
+			fusetime				= 22, -- Published flight time at maximum range.
+			dragcoef				= 0.000148,
+		},
+
 
 
 
@@ -480,6 +559,18 @@ ACE.DefineGun("KH-23 ASM", {						-- id
 		inertialcapable		= true,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		predictiondelay		= 0.5,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
 
+		largeworld			= {
+			-- Fit to the Kh-23 envelope: 10 km maximum range at Mach 2.2 class speed (en.wikipedia.org/wiki/Kh-23_Grom; globalmilitary.net).
+			-- thrust, burntime and fusetime are derived; motor data is not published.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 158.8,
+			burntime				= 5,
+			fusetime				= 18,
+			dragcoef				= 0.000043,
+		},
+
+
 
 
 
@@ -545,6 +636,18 @@ ACE.DefineGun("KH-25 ASM", {						-- id
 		dragcoef			= 0.002,						-- percent speed loss per second
 		inertialcapable		= true,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		predictiondelay		= 0.5,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Fit to the Kh-25ML envelope: 10 km maximum range covered in the published 15-18 s flight time, 870 m/s maximum speed
+			-- (missilery.info Kh-25ML). thrust, burntime and drag are derived.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 168.1,
+			burntime				= 6,
+			fusetime				= 18,
+			dragcoef				= 0.000081,
+		},
+
 
 
 
@@ -618,6 +721,18 @@ ACE.DefineGun("KH-29 ASM", {						-- id
 		dragcoef			= 0.001,						-- percent speed loss per second
 		inertialcapable		= true,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		predictiondelay		= 0.25,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Fit to the Kh-29T envelope: 12 km maximum range (en.wikipedia.org/wiki/Kh-29). Published speed figures conflict
+			-- between sources, so the fit anchors range only; thrust, burntime and fusetime are derived.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 126.7,
+			burntime				= 5,
+			fusetime				= 22,
+			dragcoef				= 0.000005,
+		},
+
 		penmul            = math.sqrt(1),			-- HEAT velocity multiplier. Squared relation to penetration (math.sqrt(2) means 2x pen)
 	},
 

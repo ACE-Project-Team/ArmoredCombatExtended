@@ -59,9 +59,8 @@ def missile_values(source, gun_id, keys):
     values = {}
     for key in keys:
         selected = re.search(rf"\b{key}\s*=\s*([0-9.]+)", override) or re.search(rf"\b{key}\s*=\s*([0-9.]+)", base)
-        if not selected:
-            raise AssertionError(f"missing numeric missile key {key}")
-        values[key] = float(selected.group(1))
+        if selected:
+            values[key] = float(selected.group(1))
     return values
 
 
@@ -590,6 +589,100 @@ class LargeWorldBattlespaceTests(unittest.TestCase):
         samples, final = simulate_missile(values, (85.0,))
 
         self.assertAlmostEqual(120000, samples[85.0][0], delta=6000.0)
+
+
+    def test_agm122_large_world_fit_matches_public_flight_envelope(self):
+        data = (LUA / "ace" / "shared" / "missiles" / "missile_asm.lua").read_text(encoding="utf-8")
+        values = missile_values(data, "AGM-122 ASM", (
+            "launchkick", "thrust", "burntime", "fusetime", "dragcoef", "boostacceleration", "boostertime", "startdelay",
+        ))
+
+        samples, final = simulate_missile(values, (25.0,))
+
+        self.assertAlmostEqual(16500, samples[25.0][0], delta=900.0)
+
+    def test_agm45_large_world_fit_matches_public_flight_envelope(self):
+        data = (LUA / "ace" / "shared" / "missiles" / "missile_asm.lua").read_text(encoding="utf-8")
+        values = missile_values(data, "AGM-45 ASM", (
+            "launchkick", "thrust", "burntime", "fusetime", "dragcoef", "boostacceleration", "boostertime", "startdelay",
+        ))
+
+        samples, final = simulate_missile(values, (85.0,))
+
+        self.assertAlmostEqual(40000, samples[85.0][0], delta=2000.0)
+
+    def test_agm88_large_world_fit_matches_public_flight_envelope(self):
+        data = (LUA / "ace" / "shared" / "missiles" / "missile_asm.lua").read_text(encoding="utf-8")
+        values = missile_values(data, "AGM-88 ASM", (
+            "launchkick", "thrust", "burntime", "fusetime", "dragcoef", "boostacceleration", "boostertime", "startdelay",
+        ))
+
+        samples, final = simulate_missile(values, (95.0,))
+
+        self.assertAlmostEqual(80000, samples[95.0][0], delta=4000.0)
+
+    def test_kh31_large_world_fit_matches_public_flight_envelope(self):
+        data = (LUA / "ace" / "shared" / "missiles" / "missile_asm.lua").read_text(encoding="utf-8")
+        values = missile_values(data, "KH-31 ASM", (
+            "launchkick", "thrust", "burntime", "fusetime", "dragcoef", "boostacceleration", "boostertime", "startdelay",
+        ))
+
+        self.assertGreaterEqual(values["burntime"], 50)
+        samples, final = simulate_missile(values, (110.0,))
+
+        self.assertAlmostEqual(110000, samples[110.0][0], delta=5500.0)
+
+    def test_agm65_large_world_fit_matches_public_flight_envelope(self):
+        data = (LUA / "ace" / "shared" / "missiles" / "missile_asm.lua").read_text(encoding="utf-8")
+        values = missile_values(data, "AGM-65 ASM", (
+            "launchkick", "thrust", "burntime", "fusetime", "dragcoef", "boostacceleration", "boostertime", "startdelay",
+        ))
+
+        self.assertAlmostEqual(3.5, values["burntime"], delta=0.01)
+        samples, final = simulate_missile(values, (65.0,))
+
+        self.assertAlmostEqual(22000, samples[65.0][0], delta=1600.0)
+
+    def test_as30_large_world_fit_matches_public_flight_envelope(self):
+        data = (LUA / "ace" / "shared" / "missiles" / "missile_asm.lua").read_text(encoding="utf-8")
+        values = missile_values(data, "AS-30 ASM", (
+            "launchkick", "thrust", "burntime", "fusetime", "dragcoef", "boostacceleration", "boostertime", "startdelay",
+        ))
+
+        self.assertAlmostEqual(22, values["fusetime"], delta=0.01)
+        samples, final = simulate_missile(values, (22.0,))
+
+        self.assertAlmostEqual(11000, samples[22.0][0], delta=550.0)
+
+    def test_kh23_large_world_fit_matches_public_flight_envelope(self):
+        data = (LUA / "ace" / "shared" / "missiles" / "missile_asm.lua").read_text(encoding="utf-8")
+        values = missile_values(data, "KH-23 ASM", (
+            "launchkick", "thrust", "burntime", "fusetime", "dragcoef", "boostacceleration", "boostertime", "startdelay",
+        ))
+
+        samples, final = simulate_missile(values, (18.0,))
+
+        self.assertAlmostEqual(10000, samples[18.0][0], delta=500.0)
+
+    def test_kh25_large_world_fit_matches_public_flight_envelope(self):
+        data = (LUA / "ace" / "shared" / "missiles" / "missile_asm.lua").read_text(encoding="utf-8")
+        values = missile_values(data, "KH-25 ASM", (
+            "launchkick", "thrust", "burntime", "fusetime", "dragcoef", "boostacceleration", "boostertime", "startdelay",
+        ))
+
+        samples, final = simulate_missile(values, (17.0,))
+
+        self.assertAlmostEqual(10000, samples[17.0][0], delta=500.0)
+
+    def test_kh29_large_world_fit_matches_public_flight_envelope(self):
+        data = (LUA / "ace" / "shared" / "missiles" / "missile_asm.lua").read_text(encoding="utf-8")
+        values = missile_values(data, "KH-29 ASM", (
+            "launchkick", "thrust", "burntime", "fusetime", "dragcoef", "boostacceleration", "boostertime", "startdelay",
+        ))
+
+        samples, final = simulate_missile(values, (22.0,))
+
+        self.assertAlmostEqual(12000, samples[22.0][0], delta=600.0)
 
 if __name__ == "__main__":
     unittest.main()

@@ -80,6 +80,16 @@ function ENT:Animate( _, ReloadTime, LoadOnly )
 
 end
 
+-- mvmod is exactly 1 at the def's pivot bore length, so the named bore is
+-- the reference the percentage compares against.
+local function FormatMuzzleVelocity( mvmod, baselen )
+	local pct = ( mvmod - 1 ) * 100
+	if math.abs( pct ) < 0.5 then
+		return string.format( "Muzzle velocity: standard bore (L%g)", baselen )
+	end
+	return string.format( "Muzzle velocity: %+.0f%% vs standard bore (L%g)", pct, baselen )
+end
+
 function ACE.GunGUICreate( Table )
 
 	acemenupanel:CPanelText("Name", Table.name, "DermaDefaultBold")
@@ -192,8 +202,8 @@ function ACE.GunGUICreate( Table )
 			acemenupanel.GunScaleLen = S.split and S.lenscale or nil
 			acemenupanel.GunScaleSplit = S.split
 			acemenupanel:CPanelText("GunScaleStats", string.format(
-				"Spec: %gmm L%g - %d kg\nMuzzle velocity modifier: x%.2f\nChamber: %.3gcm - Max propellant: %.3g kg",
-				cal, len, math.Round( S.mass ), S.mvmod, S.chamberLen, S.propLimit ) )
+				"Spec: %gmm L%g - %d kg\n%s\nChamber: %.3gcm - Max propellant: %.3g kg",
+				cal, len, math.Round( S.mass ), FormatMuzzleVelocity( S.mvmod, ScaleLimits.baselen ), S.chamberLen, S.propLimit ) )
 		end
 
 		local CalSlider = vgui.Create( "DNumSlider", acemenupanel.CustomDisplay )
@@ -351,8 +361,8 @@ function ACE.GunFamilyGUICreate( Table )
 		acemenupanel.GunScaleSplit = S.split
 		acemenupanel:CPanelText("GunScaleDef", "Spawns as: " .. ACE.GunScale.DisplayName( Def, cal, len ) )
 		acemenupanel:CPanelText("GunScaleStats", string.format(
-			"Spec: %gmm L%g - %d kg\nMuzzle velocity modifier: x%.2f\nChamber: %.3gcm - Max propellant: %.3g kg",
-			cal, len, math.Round( S.mass ), S.mvmod, S.chamberLen, S.propLimit ) )
+			"Spec: %gmm L%g - %d kg\n%s\nChamber: %.3gcm - Max propellant: %.3g kg",
+			cal, len, math.Round( S.mass ), FormatMuzzleVelocity( S.mvmod, ACE.GunScale.Limits( Def.id ).baselen ), S.chamberLen, S.propLimit ) )
 	end
 
 	local CalSlider = vgui.Create( "DNumSlider", acemenupanel.CustomDisplay )

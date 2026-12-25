@@ -1,66 +1,26 @@
---define the class
+-- Unified scalable gun class. A single definition covers the whole caliber
+-- (and, where present, barrel-length) envelope — the spawn menu shows sliders
+-- instead of the old fixed per-caliber list. Legacy ids like the retired
+-- per-caliber defs resolve to this class through
+-- lua/ace/shared/ace_legacy_gun_aliases.lua, and the scaling math lives in
+-- lua/ace/shared/sh_ace_gunpack.lua. When adding a new gun class, copy this
+-- pattern: pick pivot values from a real reference gun.
+-- Pivot spec: 40mmSL (4.0cm, 1kg). Scaling is relative to these base values.
 ACE.DefineGunClass("SL", {
 	type		= "Gun",
 	spread		= 0.2,
 	name		= "Smoke Launcher",
 	desc		= ACE.Translation.GunClasses[14],
 	muzzleflash = "MO",
-	rofmod		= 50,
+	rofmod		= 50, -- flat reload-time multiplier at any caliber; >1 slower, <1 faster
 	year		= 1941,
 	sound		= "ace_weapons/multi_sound/smoke_multi.mp3",
-	nolights	= true
-} )
+	nolights	= true,
 
---add a gun to the class
-ACE.DefineGun("40mmSL", { --id
-	name		= "40mm Smoke Launcher",
-	desc		= "",
-	model		= "models/launcher/40mmsl.mdl",
-	sound		= "ace_weapons/multi_sound/smoke_multi.mp3",
-	gunclass	= "SL",
-	caliber	= 4.0,
-	rofmod		= 0.2,
-	weight		= 1,
-	year		= 1941,
-	round = {
-		maxlength	= 17.5,
-		propweight	= 0.007
-	},
-	gunnerexception = true --Bypasses regular gunner rules.
-} )
-
-ACE.DefineGun("20mmSL", { --id
-	name		= "20mm Smoke Launcher",
-	desc		= "",
-	model		= "models/launcher/20mmsl.mdl",
-	sound		= "ace_weapons/multi_sound/smoke_multi.mp3",
-	gunclass	= "SL",
-	caliber	= 2.0,
-	rofmod		= 2,
-	weight		= 1,
-	year		= 1941,
-	round = {
-		maxlength	= 17.5,
-		propweight	= 0.0055
-	},
-	gunnerexception = true --Bypasses regular gunner rules.
-} )
-
-ACE.DefineGun("40mmCL", { --id
-	name		= "40mm Countermeasure Launcher",
-	desc		= "A revolver-style launcher capable of firing off several smoke or flare rounds.",
-	model		= "models/launcher/40mmgl.mdl",
-	sound		= "ace_weapons/multi_sound/smoke_multi.mp3",
-	gunclass	= "SL",
-	caliber	= 4.0,
-	weight		= 10,
-	rofmod		= 0.015,
-	magsize	= 6,
-	magreload	= 20,
-	year		= 1975,
-	round = {
-		maxlength	= 17.5,
-		propweight	= 0.007
-	},
-	gunnerexception = true --Bypasses regular gunner rules.
+	model        = "models/launcher/40mmsl.mdl",
+	caliber      = { base = 4, min = 2, max = 5 }, -- cm
+	mass         = 1, -- kg at base caliber + base length
+	tubefrac     = 0.44, -- fraction of total mass in the barrel tube; tube mass scales with bore area x length, the rest with volume (Rh-120 L/44->L/55 calibrated)
+	massoverhead = 0.08, -- fraction of mass that never scales (mechanism floor, calibrated vs real KwK 36/39/40 weights)
+	round        = { maxlength = 17.5, propweight = 0.007 }, -- at base caliber
 } )

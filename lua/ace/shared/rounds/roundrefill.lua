@@ -58,7 +58,8 @@ end
 
 function Round.guicreate( Panel, Table )
 
-	acemenupanel:AmmoSelect()
+	-- Refill ignores gun data entirely, so the class/caliber picker is skipped.
+	acemenupanel:AmmoSelect( nil, true )
 	acemenupanel:CPanelText("Desc", ACE.Translation.ShellRef[2])	--Description (Name, Desc)
 	Round.guiupdate( Panel, Table )
 

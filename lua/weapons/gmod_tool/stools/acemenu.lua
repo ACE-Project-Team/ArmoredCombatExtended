@@ -7,7 +7,9 @@ TOOL.Command		= nil
 TOOL.ConfigName		= ""
 
 TOOL.ClientConVar[ "type" ] = "gun"
-TOOL.ClientConVar[ "id" ] = "7.62mmMG" --Used by guns and crates (as example)
+TOOL.ClientConVar[ "id" ] = "7.62mmMG" -- base gun/ammo id; legacy ids are fine here, the resolver maps them to their class
+TOOL.ClientConVar[ "guncal" ] = "" -- scalable bore caliber in mm; empty means the id's own default spec
+TOOL.ClientConVar[ "gunlen" ] = "" -- scalable bore length in calibers; empty means the id's own default spec
 
 TOOL.ClientConVar[ "data1" ] = "7.62mmMG"
 TOOL.ClientConVar[ "data2" ] = "AP"

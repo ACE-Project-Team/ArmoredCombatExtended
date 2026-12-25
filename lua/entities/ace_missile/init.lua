@@ -454,10 +454,36 @@ function ENT:Think()
 
 			local AngAdjust = Tarang
 
-			local adjustedrate = self.TurnRate * DMul * DeltaTime * (self.Speed^2 / 10000) * math.cos(AngleOfAttack) + self.ThrustTurnRate * DeltaTime
+			--Cap nose rotation authority at the level a 200 m/s missile has. Uncapped, the
+			--speed-squared scaling lets a fast missile rotate tens of degrees in a single tick,
+			--which makes the guidance loop bang back and forth at tick frequency instead of
+			--tracking smoothly. Trajectory turn rate comes from the fins, not nose slew speed.
+			local adjustedrate = self.TurnRate * DMul * DeltaTime * math.min(self.Speed^2 / 10000, 4) * math.cos(AngleOfAttack) + self.ThrustTurnRate * DeltaTime
 			AngAdjust = self:LocalToWorldAngles(Angle(math.Clamp(AngAdjust.pitch, -adjustedrate, adjustedrate), math.Clamp(AngAdjust.yaw, -adjustedrate, adjustedrate), 0)) --math.Clamp(AngAdjust.roll, -adjustedrate, adjustedrate)
 			AngAdjust = Angle(AngAdjust.pitch,AngAdjust.yaw,0)
-			self:SetAngles(AngAdjust + Angle(math.Clamp( DifFacing.pitch, 0, 100 ), math.Clamp( DifFacing.yaw, -100, 100 ),0) * 2 * DeltaTime * EnableRotation)
+
+			local Attitude = AngAdjust + Angle(math.Clamp( DifFacing.pitch, 0, 100 ), math.Clamp( DifFacing.yaw, -100, 100 ),0) * 2 * DeltaTime * EnableRotation
+
+			--Cap the demanded angle of attack. The fin alignment force grows with speed squared,
+			--so every degree of nose-vs-flight misalignment bleeds serious energy at high speed,
+			--and the steering loop hunts at large-world velocities without a limit. Turn authority
+			--also grows with speed squared, so even a few degrees of alpha is plenty at high speed.
+			local MaxAoA = ACE.GetGunValue(self.BulletData, "maxaoa") or math.Clamp(3500 / math.max(self.Speed, 1), 3, 20)
+			local NewFacing = Attitude:Forward()
+			local FaceDot = math.Clamp(NewFacing:Dot(FlightDir), -1, 1)
+
+			if math.deg(math.acos(FaceDot)) > MaxAoA and FaceDot < 1 then
+				local Axial = FlightDir * FaceDot
+				local Radial = NewFacing - Axial
+				local RadialLen = Radial:Length()
+
+				if RadialLen > 0 then
+					Radial = Radial * (math.sin(math.rad(MaxAoA)) / RadialLen)
+					Attitude = (Axial + Radial):GetNormalized():Angle()
+				end
+			end
+
+			self:SetAngles(Attitude)
 			--self:SetAngles(AngAdjust)
 
 		else

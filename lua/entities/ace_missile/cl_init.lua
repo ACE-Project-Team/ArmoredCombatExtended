@@ -6,7 +6,7 @@ include("shared.lua")
 function ENT:Initialize()
 
 	--self.LightUpdate = CurTime() + 0.05
-	self.LightSize = self:BoundingRadius() * 400
+	self.LightSize = math.Clamp(self:BoundingRadius() * 20, 300, 2000)
 
 end
 

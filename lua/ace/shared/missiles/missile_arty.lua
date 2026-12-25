@@ -378,7 +378,7 @@ ACE.DefineGun("SS-40 RA", {								-- id
 	},
 
 	ent        = "acf_missile_to_rack",					-- A workaround ent which spawns an appropriate rack for the missile.
-	guidance   = {"Dumb", "GPS"},
+	guidance   = {"Dumb", "GPS", "GPS_Lofted"},
 	fuses      = {"Contact", "Optical", "Timed", "Altitude"},
 
 	racks	= {										-- a whitelist for racks that this missile can load into.
@@ -464,7 +464,7 @@ ACE.DefineGun("M31 RA", {							-- id
 	},
 
 	ent        = "acf_missile_to_rack",					-- A workaround ent which spawns an appropriate rack for the missile.
-	guidance   = {"Dumb", "GPS"},
+	guidance   = {"Dumb", "GPS", "GPS_Lofted"},
 	fuses      = {"Contact", "Optical", "Timed", "Altitude"},
 
 	racks	= {										-- a whitelist for racks that this missile can load into.
@@ -545,7 +545,7 @@ ACE.DefineGun("ATACMS RA", {						-- id
 	},
 
 	ent        = "acf_missile_to_rack",				-- A workaround ent which spawns an appropriate rack for the missile.
-	guidance	= {"Dumb", "Laser", "GPS"},
+	guidance	= {"Dumb", "Laser", "GPS", "GPS_Lofted"},
 	fuses      = {"Contact", "Optical", "Timed", "Altitude"},
 	groundclutterfactor = 0,						--Disables radar ground clutter for millimeter wave radar guidance.
 
@@ -633,7 +633,7 @@ ACE.DefineGun("9M79-1", {						-- id
 	},
 
 	ent        = "acf_missile_to_rack",				-- A workaround ent which spawns an appropriate rack for the missile.
-	guidance	= {"Dumb", "GPS"},
+	guidance	= {"Dumb", "GPS", "GPS_Lofted"},
 	fuses      = {"Contact", "Optical", "Timed", "Altitude"},
 	groundclutterfactor = 0,						--Disables radar ground clutter for millimeter wave radar guidance.
 

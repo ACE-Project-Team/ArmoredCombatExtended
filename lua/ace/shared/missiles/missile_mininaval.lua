@@ -88,7 +88,7 @@ ACE.DefineGun("Scaled BGM-109 Tomahawk", {						-- id
 	},
 
 	ent        = "acf_missile_to_rack",				-- A workaround ent which spawns an appropriate rack for the missile.
-	guidance	= {"Dumb", "GPS", "GPS_TerrainAvoidant", "Radar"},
+	guidance	= {"Dumb", "GPS", "GPS_Lofted", "GPS_TerrainAvoidant", "Radar"},
 	fuses      = {"Contact", "Overshoot", "Radio", "Optical", "Timed", "Altitude"},
 	groundclutterfactor = 0,						--Disables radar ground clutter for millimeter wave radar guidance.
 
@@ -280,7 +280,7 @@ ACE.DefineGun("Scaled Storm Shadow ASM", {						-- id
 	},
 
 	ent        = "acf_missile_to_rack",				-- A workaround ent which spawns an appropriate rack for the missile.
-	guidance	= {"Dumb", "Laser", "GPS", "GPS_TerrainAvoidant"},
+	guidance	= {"Dumb", "Laser", "GPS", "GPS_Lofted", "GPS_TerrainAvoidant"},
 	fuses      = {"Contact", "Overshoot", "Radio", "Optical", "Timed", "Altitude"},
 	groundclutterfactor = 0,						--Disables radar ground clutter for millimeter wave radar guidance.
 
@@ -377,7 +377,7 @@ ACE.DefineGun("Scaled 3M-54 Kalibr", {						-- id
 	},
 
 	ent        = "acf_missile_to_rack",				-- A workaround ent which spawns an appropriate rack for the missile.
-	guidance	= {"Dumb", "GPS", "GPS_TerrainAvoidant", "Radar"},
+	guidance	= {"Dumb", "GPS", "GPS_Lofted", "GPS_TerrainAvoidant", "Radar"},
 	fuses      = {"Contact", "Overshoot", "Radio", "Optical", "Timed", "Altitude"},
 	groundclutterfactor = 0,						--Disables radar ground clutter for millimeter wave radar guidance.
 

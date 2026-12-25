@@ -67,7 +67,7 @@ ACE.DefineGun("GBU-39", {						-- id
 	},
 
 	ent		= "acf_missile_to_rack",			-- A workaround ent which spawns an appropriate rack for the missile.
-	guidance	= {"Laser", "GPS"},
+	guidance	= {"Laser", "GPS", "GPS_Lofted"},
 	fuses	= {"Contact", "Optical", "Timed", "Altitude"},
 
 	racks	= {											-- a whitelist for racks that this missile can load into.
@@ -131,7 +131,7 @@ ACE.DefineGun("FAB250-UPMP", {						-- id
 	},
 
 	ent		= "acf_missile_to_rack",			-- A workaround ent which spawns an appropriate rack for the missile.
-	guidance	= {"Laser", "GPS"},
+	guidance	= {"Laser", "GPS", "GPS_Lofted"},
 	fuses	= {"Contact", "Optical", "Timed", "Altitude"},
 
 	racks	= {									-- a whitelist for racks that this missile can load into.
@@ -194,7 +194,7 @@ ACE.DefineGun("227kgGBU", {						-- id
 	},
 
 	ent		= "acf_missile_to_rack",			-- A workaround ent which spawns an appropriate rack for the missile.
-	guidance	= {"Laser", "GPS"},
+	guidance	= {"Laser", "GPS", "GPS_Lofted"},
 	fuses	= {"Contact", "Optical", "Timed", "Altitude"},
 
 	racks	= {									-- a whitelist for racks that this missile can load into.
@@ -254,7 +254,7 @@ ACE.DefineGun("454kgGBU", {						-- id
 	},
 
 	ent		= "acf_missile_to_rack",			-- A workaround ent which spawns an appropriate rack for the missile.
-	guidance	= {"Laser", "GPS"},
+	guidance	= {"Laser", "GPS", "GPS_Lofted"},
 	fuses	= {"Contact", "Optical", "Timed", "Altitude"},
 
 	racks	= {									-- a whitelist for racks that this missile can load into.
@@ -311,7 +311,7 @@ ACE.DefineGun("909kgGBU", {						-- id
 	},
 
 	ent		= "acf_missile_to_rack",			-- A workaround ent which spawns an appropriate rack for the missile.
-	guidance	= {"Laser", "GPS"},
+	guidance	= {"Laser", "GPS", "GPS_Lofted"},
 	fuses	= {"Contact", "Optical", "Timed", "Altitude"},
 
 	racks	= {									-- a whitelist for racks that this missile can load into.'
@@ -369,7 +369,7 @@ ACE.DefineGun("WalleyeGBU", {						-- id
 	},
 
 	ent		= "acf_missile_to_rack",			-- A workaround ent which spawns an appropriate rack for the missile.
-	guidance	= {"Laser", "GPS", "Infrared"},
+	guidance	= {"Laser", "GPS", "GPS_Lofted", "Infrared"},
 	fuses	= {"Contact", "Optical", "Timed", "Altitude"},
 
 	racks	= {									-- a whitelist for racks that this missile can load into.

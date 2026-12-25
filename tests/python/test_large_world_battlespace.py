@@ -97,7 +97,9 @@ class LargeWorldBattlespaceTests(unittest.TestCase):
         self.assertIn('ACE.GetGunValue(missile.BulletData, "radarseekrange")', radar)
         self.assertIn("if dist > self.MaximumDistance then continue end", radar)
         self.assertIn('ACE.GetGunValue(missile.BulletData, "terrainlookahead")', terrain)
-        self.assertIn("local Aheaddistance = self.TerrainLookahead", terrain)
+        self.assertIn('ACE.GetGunValue(missile.BulletData, "terrainlookaheadtime")', terrain)
+        self.assertIn('ACE.GetGunValue(missile.BulletData, "terrainclearance")', terrain)
+        self.assertIn("self.LookaheadDist", terrain)
         self.assertIn('ACE.GetGunValue(missile.BulletData, "wirelength")', wire)
         self.assertIn("self.WireLength = wireLength", wire)
 

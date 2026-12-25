@@ -20,9 +20,27 @@ this.FirstGuidance = true
 
 this.TPos = Vector(0,0,0)
 
--- Terrain lookahead distance in source units.
-this.TerrainLookahead = 31500
+-- Seconds of flight ahead scanned for terrain. Scales with missile speed automatically.
+this.LookaheadTime = 8
 
+-- Altitude in source units the missile tries to keep above the highest terrain ahead.
+this.Clearance = 50 * 39.3701
+
+-- Number of terrain sample points spread over the lookahead window.
+this.SampleCount = 5
+
+-- Terrain scan interval in seconds; control runs every tick but traces are throttled.
+this.ScanInterval = 0.25
+
+-- Steer distance in seconds of flight; the target point is placed this far ahead.
+this.SteerTime = 5
+
+-- Climb and descent angle caps in degrees.
+this.MaxClimbAngle = 45
+this.MaxDescendAngle = 12
+
+-- Seconds of flight remaining where the missile commits to a direct path.
+this.TerminalTime = 4
 
 function this:Init()
 
@@ -36,11 +54,42 @@ function this:Configure(missile)
 	self:super().Configure(self, missile)
 
 	self.FirstGuidance = true
+	self.SmoothAngle = nil
+	self.NextScan = 0
+	self.DirectPath = false
 
 	local UnitsPerMeter = 39.3701
-	local lookahead = ACE.GetGunValue(missile.BulletData, "terrainlookahead")
-	self.TerrainLookahead = lookahead and lookahead * UnitsPerMeter or this.TerrainLookahead
 
+	local clearance = ACE.GetGunValue(missile.BulletData, "terrainclearance")
+	self.Clearance = (clearance or 50) * UnitsPerMeter
+
+	local lookaheadTime = ACE.GetGunValue(missile.BulletData, "terrainlookaheadtime")
+	self.LookaheadTime = lookaheadTime or 8
+
+	-- Legacy fixed-distance override in metres; when set it replaces the time-based window.
+	local lookahead = ACE.GetGunValue(missile.BulletData, "terrainlookahead")
+	self.LookaheadDist = lookahead and lookahead * UnitsPerMeter or nil
+
+end
+
+-- World-only trace filter
+local function WorldOnly(ent)
+	if ent:GetClass() ~= "worldspawn" then return false end
+	return true
+end
+
+-- Returns the terrain (or water) height at the given XY, scanning downward from above the missile.
+local function ScanTerrainHeight(pos, skyZ)
+	local trace = {}
+	trace.start = Vector(pos.x, pos.y, skyZ)
+	trace.endpos = Vector(pos.x, pos.y, skyZ - 40000)
+	trace.filter = WorldOnly
+	trace.mask = bit.bor(MASK_WATER, CONTENTS_SOLID)
+	local res = util.TraceLine(trace)
+	if res.Hit then
+		return res.HitPos.z
+	end
+	return nil
 end
 
 function this:GetGuidance(missile)
@@ -63,73 +112,110 @@ function this:GetGuidance(missile)
 			self.TPos = posVec
 		end
 
-		--self.TPos = MPos + self.TPos * 500000
-
 		if missile.MissileActive then
 			self.FirstGuidance = false
 		end
 	end
 
-	local LastDist = self.Dist or 0
-	self.Dist = (self.TPos - MPos):Length()
-	DeltaDist = (self.Dist - LastDist) / engine.TickInterval()
-	local TraveltimeLeft = math.Clamp(-self.Dist / DeltaDist,0,15)
-
-
-	local Difpos = (self.TPos-MPos):GetNormalized()
-	--local Difpos = (MPos-self.TPos)
-	local NoZDif = Vector(Difpos.x,Difpos.y,0):GetNormalized()
-
-	local Aheaddistance = self.TerrainLookahead
-
-	--local FLLength = missile.Flight:Length()
-
-	local TRadius = 100
-	local LOSdata = {}
-	LOSdata.start			= MPos
-	LOSdata.endpos			= MPos + missile.Flight * 2.5 * 39.37
-	--LOSdata.endpos			= MPos + Difpos * FLLength * 20
-	--LOSdata.collisiongroup	= COLLISION_GROUP_WORLD
-	LOSdata.filter			= function( ent ) if ( ent:GetClass() ~= "worldspawn" ) then return false end end --Hits anything world related.
-	LOSdata.mins			= Vector(-TRadius)
-	LOSdata.maxs			= Vector(TRadius)
-	LOSdata.mask = bit.bor(MASK_WATER, CONTENTS_SOLID)
-	local LOStr = util.TraceHull( LOSdata )
-
-	local Climb = 0
-	local TarZ = 0
-	--Trace did not hit world
-	if LOStr.Hit and not LOStr.HitSky then
-
-		Climb = 3
-
+	if not self.TPos then
+		return {TargetPos = nil}
 	end
 
-	LOSdata.start			= MPos + Vector(0,0,50)
-	LOSdata.endpos			= MPos + Vector(0,0,-5000)
-	LOSdata.mins			= Vector(0)
-	LOSdata.maxs			= Vector(0)
-	local TerrainTr = util.TraceHull( LOSdata )
+	local CT = CurTime()
+	local Speed = missile.Flight:Length() -- metres per second
+	local HorizSpeed = math.max(Vector(missile.Flight.x, missile.Flight.y, 0):Length() * 39.3701, 1) -- source units per second
 
-	if TerrainTr.Hit then
-		TarZ = TerrainTr.HitPos.z + 100
-	else
-		TarZ = MPos.z
-	end
+	local ToTarget = self.TPos - MPos
+	local HorizDist = Vector(ToTarget.x, ToTarget.y, 0):Length()
+	local TimeToGo = HorizDist / HorizSpeed
 
-	--print(TraveltimeLeft)
-	--self.TargetPos = MPos + Difpos * Aheaddistance + Vector(0,0,math.Clamp(Difpos.z * 5,-Aheaddistance * 2,Aheaddistance * 2))
+	-- Commit to a direct path inside the terminal window, or whenever line of sight
+	-- to the target is clear. This is what lets the missile engage targets high above
+	-- the ground instead of terrain-following all the way in.
+	if not self.DirectPath and CT >= (self.NextScan or 0) then
 
-	local HeightSmoothing = 20 --Lower values mean less responsiveness to height differences
+		-- Lookahead window in metres; either the fixed per-missile distance or time-based.
+		local ScanAhead = self.LookaheadDist and self.LookaheadDist / 39.3701 or Speed * self.LookaheadTime
 
-	if TraveltimeLeft > 1.5 and (Difpos.z >  -0.6) then
-		if Climb > 0 then
-			self.TargetPos = MPos + Difpos * Aheaddistance + Vector(0,0, Climb *  Aheaddistance + 150)
-		else
-			self.TargetPos = MPos + NoZDif * Aheaddistance + Vector(0,0,math.Clamp((TarZ-MPos.z) * HeightSmoothing,-Aheaddistance * 1,Aheaddistance * 1))
+		local FlightDir = Vector(missile.Flight.x, missile.Flight.y, 0)
+		if FlightDir:LengthSqr() < 1 then
+			FlightDir = Vector(ToTarget.x, ToTarget.y, 0)
 		end
-	else
+		FlightDir:Normalize()
+
+		local SkyZ = MPos.z + 20000 -- scan covers terrain up to ~500 m above and below the missile
+		local BestAngle = nil
+
+		for i = 1, self.SampleCount do
+			local Fraction = i / self.SampleCount
+			local SampleDist = ScanAhead * Fraction * 39.3701 -- source units ahead
+			local SamplePos = Vector(MPos.x + FlightDir.x * SampleDist, MPos.y + FlightDir.y * SampleDist, MPos.z)
+
+			local TerrainZ = ScanTerrainHeight(SamplePos, SkyZ)
+
+			if TerrainZ then
+				local RequiredZ = TerrainZ + self.Clearance
+				local Angle = math.deg(math.atan2(RequiredZ - MPos.z, SampleDist))
+
+				if not BestAngle or Angle > BestAngle then
+					BestAngle = Angle
+				end
+			end
+		end
+
+		self.ScanAngle = BestAngle
+		self.NextScan = CT + self.ScanInterval
+
+		-- Check line of sight to the target; a clear line means terrain no longer matters.
+		if TimeToGo < self.LookaheadTime * 2 then
+			local LOS = {}
+			LOS.start = MPos
+			LOS.endpos = self.TPos
+			LOS.filter = WorldOnly
+			LOS.mask = bit.bor(MASK_WATER, CONTENTS_SOLID)
+			local LOSRes = util.TraceLine(LOS)
+
+			if not LOSRes.Hit or LOSRes.HitSky then
+				self.DirectPath = true
+			end
+		end
+	end
+
+	if TimeToGo < self.TerminalTime then
+		self.DirectPath = true
+	end
+
+	if self.DirectPath then
 		self.TargetPos = self.TPos
+	else
+		local ClimbAngle = self.ScanAngle
+
+		if not ClimbAngle then
+			-- No terrain found in the window; hold current altitude towards the target.
+			ClimbAngle = 0
+		end
+
+		ClimbAngle = math.Clamp(ClimbAngle, -self.MaxDescendAngle, self.MaxClimbAngle)
+
+		-- Low-pass the commanded angle so the discrete terrain samples cannot
+		-- bang the flight path back and forth over rough ground.
+		if self.SmoothAngle then
+			local Alpha = math.min(engine.TickInterval() / 0.4, 1)
+			self.SmoothAngle = self.SmoothAngle + (ClimbAngle - self.SmoothAngle) * Alpha
+		else
+			self.SmoothAngle = ClimbAngle
+		end
+
+		local HorizDir = Vector(ToTarget.x, ToTarget.y, 0)
+		if HorizDir:LengthSqr() < 1 then
+			HorizDir = Vector(missile.Flight.x, missile.Flight.y, 0)
+		end
+		HorizDir:Normalize()
+
+		local SteerDist = Speed * self.SteerTime * 39.3701
+		local ClimbSlope = math.tan(math.rad(self.SmoothAngle))
+
+		self.TargetPos = MPos + HorizDir * SteerDist + Vector(0, 0, SteerDist * ClimbSlope)
 	end
 
 	if missile.IsJammed ~= 0 then

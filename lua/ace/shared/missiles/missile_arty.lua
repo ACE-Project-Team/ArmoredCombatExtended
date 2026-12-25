@@ -501,6 +501,19 @@ ACE.DefineGun("ATACMS RA", {						-- id
 		inertialcapable		= true,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		datalink			= true,
 		predictiondelay		= 0.25,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Fit to the published ATACMS unitary envelope: Mach 3 class speed (armyrecognition.com MGM-140) with the practical
+			-- coverage fitted at 150 km; the published 300 km maximum range (USAASC) exceeds any practical in-game engagement.
+			-- The ballistic boost-coast profile is approximated in the flat-fire model; thrust, drag and fusetime are derived.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 102.6,
+			burntime				= 10,
+			fusetime				= 180,
+			dragcoef				= 0.000002,
+		},
+
 		penmul            = math.sqrt(1),			-- HEAT velocity multiplier. Squared relation to penetration (math.sqrt(2) means 2x pen)
 	},
 
@@ -576,6 +589,19 @@ ACE.DefineGun("9M79-1", {						-- id
 		inertialcapable		= true,							-- Whether missile is capable of inertial guidance. Inertially guided missiles will follow their last track after losing the target. And can be fired offbore outside their seeker's viewcone.
 		datalink			= false,
 		predictiondelay		= 0.25,							-- Delay before enabling missile steering guidance. Missile will run straight at the aimpoint until this time. Done to cause missile to not self delete because it tries to steer its velocity at launch.
+
+		largeworld			= {
+			-- Fit to the published Tochka-U envelope: 120 km maximum range (CSIS Missile Threat SS-21). No speed figure is published;
+			-- the peak speed is derived from ballistic physics (v = sqrt(range x g) at optimum angle, ~1080 m/s) and the flat-fire
+			-- fit reproduces the range with that burnout speed. thrust, drag and fusetime are derived.
+			boostacceleration				= 0,
+			boostertime				= 0,
+			thrust				= 140.1,
+			burntime				= 8,
+			fusetime				= 150,
+			dragcoef				= 0.000005,
+		},
+
 		penmul            = math.sqrt(1),			-- HEAT velocity multiplier. Squared relation to penetration (math.sqrt(2) means 2x pen)
 	},
 

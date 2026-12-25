@@ -680,6 +680,7 @@ end
 
 function ENT:ConfigureLaunch()
 
+	self:SetNWBool("ACE_InFlight", true)
 	--self.GuidanceActivationDelay = self.GuidanceActivationDelay + CT
 	self.MissilePosition = self:GetPos()
 	self.LaunchPos = self.MissilePosition
@@ -699,6 +700,7 @@ function ENT:Detonate()
 	if self.Exploded then return end
 
 	self.Exploded = true
+	self:SetNWBool("ACE_InFlight", false)
 	ACE.ActiveMissiles[self] = nil
 
 	local HEWeight = self.Bulletdata2.BoomFillerMass or self.Bulletdata2.FillerMass or 0

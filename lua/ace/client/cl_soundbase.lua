@@ -108,6 +108,19 @@ do
 		return (Dist / 13503) * ACE.DelayMultipler
 	end
 
+	-- Loudness compression for distant events in large-world mode. The volume parameter is
+	-- linear amplitude, so the physically correct 1/d decay falls below audibility within a
+	-- few kilometers even though real gunfire and artillery remain plainly audible there;
+	-- the near field clamps at full volume long before the true loudness differences are
+	-- expressed. Normal-mode behavior is unchanged.
+	function ACE.SDistanceCompress( Volume )
+		if Volume < 1 and ACE.IsLargeWorldActive and ACE.IsLargeWorldActive() then
+			return math.sqrt( Volume )
+		end
+
+		return Volume
+	end
+
 	function ACE.GetHeadPos( ply )
 		local plyPos	= ply.aceposoverride or ply:GetPos()
 		local headPos	= plyPos + ( not ply:InVehicle() and ( ( ply:Crouching() and Vector(0,0,28) ) or Vector(0,0,64) ) or Vector(0,0,0) )
@@ -228,6 +241,7 @@ do
 	}
 
 	local mediumFixTable = {
+		huge = {4, 1.6},
 		large = {4, 1.6},
 		medium = {6, 1.05},
 		small = {8, 1.1},
@@ -235,6 +249,7 @@ do
 	}
 
 	local farFixTable = {
+		huge = {5, 1.3},
 		large = {5, 1.3},
 		medium = {5, 0.95},
 		small = {14, 1.2},
@@ -296,7 +311,7 @@ do
 					volFix = volFix * 0.5
 				end
 
-				volume = volume * volFix
+				volume = ACE.SDistanceCompress(volume * volFix)
 				pitch = pitch * pitchFix
 
 				-- Tinnitus function
@@ -583,7 +598,7 @@ do
 			end
 
 			self.Origin = hearingPos + (origin - hearingPos):GetNormalized() * 64
-			self.Volume = (1 / (dist / 500) * Propellant / 18) * volFix
+			self.Volume = ACE.SDistanceCompress((1 / (dist / 500) * Propellant / 18) * volFix)
 		end
 	end
 
@@ -703,12 +718,15 @@ do
 			local event = SpeedOfSoundEvents[i]
 
 			if event.Time < RealTime() then
+				-- Remove before dispatch: an error inside OnArrived must not wedge the
+				-- event in the queue, where it would rethrow every frame and starve the
+				-- events indexed below it.
+				table.remove(SpeedOfSoundEvents, i)
+
 				event:OnArrived()
 				if event.Sound then
 					event:Play()
 				end
-
-				table.remove(SpeedOfSoundEvents, i)
 			end
 		end
 	end)

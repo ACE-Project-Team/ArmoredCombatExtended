@@ -460,5 +460,136 @@ class LargeWorldBattlespaceTests(unittest.TestCase):
 
         self.assertAlmostEqual(5500, samples[8.0][0], delta=300.0)
 
+
+    def test_aim9_large_world_fit_matches_public_flight_envelope(self):
+        data = (LUA / "ace" / "shared" / "missiles" / "missile_aam.lua").read_text(encoding="utf-8")
+        values = missile_values(data, "AIM-9 AAM", (
+            "launchkick", "thrust", "burntime", "fusetime", "dragcoef", "boostacceleration", "boostertime", "startdelay", "irseekrange",
+        ))
+
+        self.assertAlmostEqual(5, values["burntime"], delta=0.01)
+        self.assertEqual(18000, values["irseekrange"])
+        samples, final = simulate_missile(values, (26.0,))
+
+        self.assertAlmostEqual(18000, samples[26.0][0], delta=900.0)
+
+    def test_aim7_large_world_fit_matches_public_flight_envelope(self):
+        data = (LUA / "ace" / "shared" / "missiles" / "missile_aam.lua").read_text(encoding="utf-8")
+        values = missile_values(data, "AIM-7 AAM", (
+            "launchkick", "thrust", "burntime", "fusetime", "dragcoef", "boostacceleration", "boostertime", "startdelay", "radarseekrange",
+        ))
+
+        self.assertEqual(70000, values["radarseekrange"])
+        samples, final = simulate_missile(values, (60.0,))
+
+        self.assertAlmostEqual(70000, samples[60.0][0], delta=3500.0)
+
+    def test_aim120_large_world_fit_matches_public_flight_envelope(self):
+        data = (LUA / "ace" / "shared" / "missiles" / "missile_aam.lua").read_text(encoding="utf-8")
+        values = missile_values(data, "AIM-120 AAM", (
+            "launchkick", "thrust", "burntime", "fusetime", "dragcoef", "boostacceleration", "boostertime", "startdelay", "radarseekrange",
+        ))
+
+        self.assertEqual(90000, values["radarseekrange"])
+        samples, final = simulate_missile(values, (70.0,))
+
+        self.assertAlmostEqual(90000, samples[70.0][0], delta=4500.0)
+
+    def test_aim54_large_world_fit_matches_public_flight_envelope(self):
+        data = (LUA / "ace" / "shared" / "missiles" / "missile_aam.lua").read_text(encoding="utf-8")
+        values = missile_values(data, "AIM-54 AAM", (
+            "launchkick", "thrust", "burntime", "fusetime", "dragcoef", "boostacceleration", "boostertime", "startdelay", "radarseekrange",
+        ))
+
+        self.assertAlmostEqual(27, values["burntime"], delta=0.01)
+        samples, final = simulate_missile(values, (130.0,))
+
+        self.assertAlmostEqual(184000, samples[130.0][0], delta=9200.0)
+
+    def test_magic_large_world_fit_matches_public_flight_envelope(self):
+        data = (LUA / "ace" / "shared" / "missiles" / "missile_aam.lua").read_text(encoding="utf-8")
+        values = missile_values(data, "Magic AAM", (
+            "launchkick", "thrust", "burntime", "fusetime", "dragcoef", "boostacceleration", "boostertime", "startdelay", "irseekrange",
+        ))
+
+        samples, final = simulate_missile(values, (20.0,))
+
+        self.assertAlmostEqual(15000, samples[20.0][0], delta=750.0)
+
+    def test_mica_large_world_fit_matches_public_flight_envelope(self):
+        data = (LUA / "ace" / "shared" / "missiles" / "missile_aam.lua").read_text(encoding="utf-8")
+        values = missile_values(data, "MICA AAM", (
+            "launchkick", "thrust", "burntime", "fusetime", "dragcoef", "boostacceleration", "boostertime", "startdelay", "irseekrange",
+        ))
+
+        samples, final = simulate_missile(values, (55.0,))
+
+        self.assertAlmostEqual(60000, samples[55.0][0], delta=3000.0)
+
+    def test_meteor_large_world_fit_matches_public_flight_envelope(self):
+        data = (LUA / "ace" / "shared" / "missiles" / "missile_aam.lua").read_text(encoding="utf-8")
+        values = missile_values(data, "Meteor AAM", (
+            "launchkick", "thrust", "burntime", "fusetime", "dragcoef", "boostacceleration", "boostertime", "startdelay", "radarseekrange",
+        ))
+
+        self.assertGreaterEqual(values["burntime"], 90)
+        samples, final = simulate_missile(values, (110.0,))
+
+        self.assertAlmostEqual(150000, samples[110.0][0], delta=12000.0)
+
+    def test_r60_large_world_fit_matches_public_flight_envelope(self):
+        data = (LUA / "ace" / "shared" / "missiles" / "missile_aam.lua").read_text(encoding="utf-8")
+        values = missile_values(data, "R-60 AAM", (
+            "launchkick", "thrust", "burntime", "fusetime", "dragcoef", "boostacceleration", "boostertime", "startdelay", "irseekrange",
+        ))
+
+        self.assertAlmostEqual(23, values["fusetime"], delta=0.01)
+        samples, final = simulate_missile(values, (16.0,))
+
+        self.assertAlmostEqual(10000, samples[16.0][0], delta=600.0)
+
+    def test_r73_large_world_fit_matches_public_flight_envelope(self):
+        data = (LUA / "ace" / "shared" / "missiles" / "missile_aam.lua").read_text(encoding="utf-8")
+        values = missile_values(data, "R-73 AAM", (
+            "launchkick", "thrust", "burntime", "fusetime", "dragcoef", "boostacceleration", "boostertime", "startdelay", "irseekrange",
+        ))
+
+        samples, final = simulate_missile(values, (37.0,))
+
+        self.assertAlmostEqual(30000, samples[37.0][0], delta=1500.0)
+
+    def test_r77_large_world_fit_matches_public_flight_envelope(self):
+        data = (LUA / "ace" / "shared" / "missiles" / "missile_aam.lua").read_text(encoding="utf-8")
+        values = missile_values(data, "R-77 AAM", (
+            "launchkick", "thrust", "burntime", "fusetime", "dragcoef", "boostacceleration", "boostertime", "startdelay", "radarseekrange",
+        ))
+
+        self.assertEqual(80000, values["radarseekrange"])
+        samples, final = simulate_missile(values, (65.0,))
+
+        self.assertAlmostEqual(80000, samples[65.0][0], delta=4000.0)
+
+    def test_r27_large_world_fit_matches_public_flight_envelope(self):
+        data = (LUA / "ace" / "shared" / "missiles" / "missile_aam.lua").read_text(encoding="utf-8")
+        values = missile_values(data, "R-27 AAM", (
+            "launchkick", "thrust", "burntime", "fusetime", "dragcoef", "boostacceleration", "boostertime", "startdelay", "radarseekrange",
+        ))
+
+        self.assertEqual(60000, values["radarseekrange"])
+        samples, final = simulate_missile(values, (50.0,))
+
+        self.assertAlmostEqual(60000, samples[50.0][0], delta=3000.0)
+
+    def test_r33_large_world_fit_matches_public_flight_envelope(self):
+        data = (LUA / "ace" / "shared" / "missiles" / "missile_aam.lua").read_text(encoding="utf-8")
+        values = missile_values(data, "R-33 AAM", (
+            "launchkick", "thrust", "burntime", "fusetime", "dragcoef", "boostacceleration", "boostertime", "startdelay", "radarseekrange",
+        ))
+
+        self.assertEqual(120000, values["radarseekrange"])
+        samples, final = simulate_missile(values, (85.0,))
+
+        self.assertAlmostEqual(120000, samples[85.0][0], delta=6000.0)
+
 if __name__ == "__main__":
     unittest.main()

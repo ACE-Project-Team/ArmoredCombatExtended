@@ -174,7 +174,7 @@ function ACE.MakeRack(Owner, Pos, Angle, Id)
 	local gunclass = RackClasses[Rack.Class] or ErrorNoHalt("Couldn't find the " .. tostring(Rack.Class) .. " gun-class!")
 
 	Rack.Muzzleflash       = gundef.muzzleflash	or gunclass.muzzleflash	or ""
-	Rack.RoFmod            = gunclass["rofmod"]								or 1
+	Rack.ClassRofMul       = gunclass["rofmod"]								or 1
 	Rack.Sound             = gundef.sound		or gunclass.sound		or "acf_extra/airfx/rocket_fire2.wav"
 	Rack.DefaultSound      = Rack.Sound
 	Rack.SoundPitch        = 100

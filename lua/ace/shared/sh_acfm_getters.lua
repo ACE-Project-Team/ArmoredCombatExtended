@@ -34,12 +34,37 @@ function ACE.GetLargeWorldValue(data, val)
 	return data[val]
 end
 
+-- Large-world gun dispersion scales with the caliber the gun is dialed to:
+-- mil-grade dispersion tightens as caliber grows, and the exponent reproduces
+-- the spread between the two NATO-mil reference fits behind the largeworld
+-- class values (0.098 deg at the autocannon pivot vs 0.034 deg at the 120mm
+-- smoothbore pivot).
+ACE.GunSpreadCaliberExp = ACE.GunSpreadCaliberExp or 0.764
+
+--- Resolves a gun class' effective spread in degrees.
+-- Applies the large-world override when active, scaled by the caliber ratio
+-- of the dialed spec; at pivot caliber (or for non-scalable guns, and always
+-- outside large worlds) this is exactly the class value.
+-- @param classData table Gun class definition table.
+-- @param calscale number|nil Ratio of effective caliber to pivot caliber.
+-- @return number Spread in degrees.
+function ACE.GetGunSpread(classData, calscale)
+	local spread = ACE.GetLargeWorldValue(classData, "spread")
+	if spread and calscale and calscale ~= 1 and ResolveLargeWorldActive() then
+		spread = spread * calscale ^ (-ACE.GunSpreadCaliberExp)
+	end
+	return spread
+end
+
 function ACE.GetGunValue(bdata, val)
 
 	bdata = (type(bdata) == "table" and bdata.Id) or bdata
 
 	local guns = GunsTable
 	local class = guns[bdata]
+	if not class and ACE.GunScale then
+		class = ACE.GunScale.ResolveDef( bdata )
+	end
 
 	if class then
 		local ret
@@ -141,7 +166,7 @@ function ACE.CanLinkRack(rackId, ammoId, bdata, rack)
 	local rack = ACE.Weapons.Racks[rackId]
 	if not rack then return false, "Rack '" .. tostring(rackId) .. "' does not exist." end
 
-	local gun = GunsTable[ammoId]
+	local gun = GunsTable[ammoId] or (ACE.GunScale and ACE.GunScale.ResolveDef( ammoId ))
 	if not rack then return false, "Ammo '" .. tostring(ammoId) .. "' does not exist." end
 
 

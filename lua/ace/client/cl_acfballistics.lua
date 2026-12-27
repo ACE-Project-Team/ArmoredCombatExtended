@@ -34,7 +34,7 @@ function ACE.SimBulletFlight( Bullet, Index )
 
 	local FlightLength = Bullet.SimFlight:Length()
 
-	local Drag = ( Bullet.DragCoef * FlightLength^2 ) / ACE.DragDiv
+	local Drag = ( Bullet.DragCoef * FlightLength^2 ) / ACE.GetDragDiv()
 
 	if Bullet.UnderWater then
 		Drag = Drag * 800

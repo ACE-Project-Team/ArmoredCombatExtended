@@ -329,7 +329,7 @@ do
 	-- Return the current ACF drag divisor
 	[nodiscard]
 	e2function number acfDragDiv()
-		return ACE.DragDiv
+		return ACE.GetDragDiv()
 	end
 
 	-- Returns the temperature of an ACF entity
@@ -1212,7 +1212,7 @@ do
 		if not (isAmmo(this) or isGun(this)) then return self:throw("Entity is not a valid ACF ammo crate or gun", 0) end
 		if restrictInfo(self.player, this) then return 0 end
 
-		return (this.BulletData.DragCoef or 0) / ACE.DragDiv
+		return (this.BulletData.DragCoef or 0) / ACE.GetDragDiv()
 	end
 
 	__e2setcost(2)

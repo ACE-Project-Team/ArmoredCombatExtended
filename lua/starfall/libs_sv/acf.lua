@@ -201,7 +201,7 @@ do
 	-- @server
 	-- @return number The current drag divisor
 	function acf_library.dragDivisor()
-		return ACE.DragDiv
+		return ACE.GetDragDiv()
 	end
 
 	--- Returns true if functions returning sensitive info are restricted to owned props
@@ -1101,7 +1101,7 @@ do
 		if not (isAmmo(this) or isGun(this)) then return 0 end
 		if restrictInfo(this) then return 0 end
 
-		return (this.BulletData["DragCoef"] or 0) / ACE.DragDiv
+		return (this.BulletData["DragCoef"] or 0) / ACE.GetDragDiv()
 	end
 
 	--- Returns the bullet data related to the index

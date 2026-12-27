@@ -88,7 +88,7 @@ do
 	--range in m, vel is m/s
 	function ACE.PenRanging(MuzzleVel, DragCoef, ProjMass, PenArea, LimitVel, Range)
 		local V0 = MuzzleVel * 39.37 * ACE.VelScale -- initial velocity
-		local D0 = DragCoef * V0 ^ 2 / ACE.DragDiv -- initial drag
+		local D0 = DragCoef * V0 ^ 2 / ACE.GetDragDiv() -- initial drag
 		local K1 = (D0 / (V0 ^ (3 / 2))) ^ -1 -- estimated drag coefficient
 		local Vel = math.max(math.sqrt(V0) - ((Range * 39.37) / (2 * K1)), 0) ^ 2
 		local Pen = ACE.CalcPenetration(ACE.Kinetic(Vel, ProjMass, LimitVel), PenArea)

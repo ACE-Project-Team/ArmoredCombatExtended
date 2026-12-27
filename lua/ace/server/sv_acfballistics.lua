@@ -423,7 +423,7 @@ do
 		end
 
 		--actual motion of the bullet
-		local Drag		=  (Bullet.DragCoef * FlightLength^2) / ACE.DragDiv
+		local Drag		=  (Bullet.DragCoef * FlightLength^2) / ACE.GetDragDiv()
 		if Bullet.UnderWater then
 			Drag = Drag * 800
 		end
@@ -754,7 +754,7 @@ do
 			local DTImpact = ((FlightRes.HitPos - Bullet.Pos):Length() / (Bullet.Flight * ACE.VelScale * engine.TickInterval()):Length()) * engine.TickInterval() --i would rather use tickinterval over deltatime
 
 			--Gets the distance the bullet traveled and divides it by the distance the bullet should have traveled during deltatime. Used to calculate drag time.
-			local Drag = Bullet.Flight:GetNormalized() * (Bullet.DragCoef * Bullet.Flight:LengthSqr()) / ACE.DragDiv
+			local Drag = Bullet.Flight:GetNormalized() * (Bullet.DragCoef * Bullet.Flight:LengthSqr()) / ACE.GetDragDiv()
 
 			Bullet.Flight = Bullet.Flight - Drag * DTImpact
 

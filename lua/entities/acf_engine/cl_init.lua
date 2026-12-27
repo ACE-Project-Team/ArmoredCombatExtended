@@ -57,15 +57,15 @@ function ACE.EngineGUI_Update( Table )
 	acemenupanel:CPanelText("FuelType", "\nFuel Type: " .. Table.fuel)
 
 	if Table.fuel == "Electric" then
-		local cons = ACE.ElecRate * peakkw / ACE.Efficiency[Table.enginetype]
+		local cons = ACE.ElecRate * peakkw / ACE.GetEngineEfficiency(Table.enginetype)
 		acemenupanel:CPanelText("FuelCons", "Peak energy use: " .. math.Round(cons,1) .. " kW / " .. math.Round(0.06 * cons,1) .. " MJ/min")
 	elseif Table.fuel == "Multifuel" then
-		local petrolcons = ACE.FuelRate * ACE.Efficiency[Table.enginetype] * peakkw / (60 * ACE.FuelDensity.Petrol)
-		local dieselcons = ACE.FuelRate * ACE.Efficiency[Table.enginetype] * peakkw / (60 * ACE.FuelDensity.Diesel)
+		local petrolcons = ACE.GetFuelRate() * ACE.GetEngineEfficiency(Table.enginetype) * peakkw / (60 * ACE.FuelDensity.Petrol)
+		local dieselcons = ACE.GetFuelRate() * ACE.GetEngineEfficiency(Table.enginetype) * peakkw / (60 * ACE.FuelDensity.Diesel)
 		acemenupanel:CPanelText("FuelConsP", "Petrol Use at " .. math.Round(peakkwrpm) .. " rpm: " .. math.Round(petrolcons,2) .. " liters/min / " .. math.Round(0.264 * petrolcons,2) .. " gallons/min")
 		acemenupanel:CPanelText("FuelConsD", "Diesel Use at " .. math.Round(peakkwrpm) .. " rpm: " .. math.Round(dieselcons,2) .. " liters/min / " .. math.Round(0.264 * dieselcons,2) .. " gallons/min")
 	else
-		local fuelcons = ACE.FuelRate * ACE.Efficiency[Table.enginetype] * peakkw / (60 * ACE.FuelDensity[Table.fuel])
+		local fuelcons = ACE.GetFuelRate() * ACE.GetEngineEfficiency(Table.enginetype) * peakkw / (60 * ACE.FuelDensity[Table.fuel])
 		acemenupanel:CPanelText("FuelCons", Table.fuel .. " Use at " .. math.Round(peakkwrpm) .. " rpm: " .. math.Round(fuelcons,2) .. " liters/min / " .. math.Round(0.264 * fuelcons,2) .. " gallons/min")
 	end
 

@@ -138,6 +138,38 @@ ACE.PDensity          = 1.6                    -- Gun propellant density (Real p
 ACE.PhysMaxVel        = 8000
 
 
+-- Large-world gameplay tuning resolves these physics scales to their real-world values.
+-- The stock values compress fuel endurance and velocity retention so they read correctly
+-- at the engagement distances of the stock ~832 m world; extended-coordinate maps are
+-- fought at real combat ranges, where the compression distorts ballistics instead.
+ACE.LargeWorldDragDiv = 110            -- effective Cd ~0.6, reproducing measured fin-stabilized velocity loss (~55 m/s per km for APFSDS-class rounds)
+ACE.LargeWorldFuelRate = 1             -- 1.0 approximates real-world fuel consumption
+ACE.LargeWorldElectricEfficiency = 0.85 -- real battery-to-wheel efficiency; stock 0.6 is a balance nerf
+
+--- Returns the drag divisor shells are simulated with.
+-- @return number Drag divisor for the active gameplay profile.
+function ACE.GetDragDiv()
+	if ACE.IsLargeWorldActive() then return ACE.LargeWorldDragDiv end
+	return ACE.DragDiv
+end
+
+--- Returns the fuel consumption multiplier engines are simulated with.
+-- @return number Fuel rate multiplier for the active gameplay profile.
+function ACE.GetFuelRate()
+	if ACE.IsLargeWorldActive() then return ACE.LargeWorldFuelRate end
+	return ACE.FuelRate
+end
+
+--- Returns the effective fuel-efficiency figure for an engine type.
+-- @param enginetype string Engine type key into ACE.Efficiency.
+-- @return number Brake specific fuel consumption in kg per kWh, or conversion efficiency for electrics.
+function ACE.GetEngineEfficiency(enginetype)
+	if enginetype == "Electric" and ACE.IsLargeWorldActive() then
+		return ACE.LargeWorldElectricEfficiency
+	end
+	return ACE.Efficiency[enginetype] or ACE.Efficiency.GenericPetrol
+end
+
 ACE.NormalizationFactor = 0.15                    -- at 0.1(10%) a round hitting a 70 degree plate will act as if its hitting a 63 degree plate, this only applies to capped and LRP ammunition.
 
 ---------------------------------- Rules & Legality ----------------------------------

@@ -137,9 +137,9 @@ do
 		end
 		--calculate base fuel usage
 		if Engine.EngineType == "Electric" then
-			Engine.FuelUse = ACE.ElecRate / (ACE.Efficiency[Engine.EngineType] * 60 * 60) --elecs use current power output, not max
+			Engine.FuelUse = ACE.ElecRate / (ACE.GetEngineEfficiency(Engine.EngineType) * 60 * 60) --elecs use current power output, not max
 		else
-			Engine.FuelUse = ACE.FuelRate * ACE.Efficiency[Engine.EngineType] * Engine.peakkw / (60 * 60)
+			Engine.FuelUse = ACE.GetFuelRate() * ACE.GetEngineEfficiency(Engine.EngineType) * Engine.peakkw / (60 * 60)
 		end
 
 		Engine.FlyRPM = 0
@@ -227,9 +227,9 @@ function ENT:Update( ArgsTable )
 
 	--calculate base fuel usage
 	if self.EngineType == "Electric" then
-		self.FuelUse = ACE.ElecRate / (ACE.Efficiency[self.EngineType] * 60 * 60) --elecs use current power output, not max
+		self.FuelUse = ACE.ElecRate / (ACE.GetEngineEfficiency(self.EngineType) * 60 * 60) --elecs use current power output, not max
 	else
-		self.FuelUse = ACE.FuelRate * ACE.Efficiency[self.EngineType] * self.peakkw / (60 * 60)
+		self.FuelUse = ACE.GetFuelRate() * ACE.GetEngineEfficiency(self.EngineType) * self.peakkw / (60 * 60)
 	end
 
 	self:SetModel( self.Model )

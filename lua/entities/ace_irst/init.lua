@@ -254,12 +254,8 @@ function ENT:ScanForContraptions()
 
 		local Heat = BaseTemp + math.max(ACE.AmbientTemp,HottestEntityTemp)
 
-		--0x heat @ 2400m
-		--0.25x heat @ 1800m
-		--0.5x heat @ 1200m
-		--0.75x heat @ 600m
-		--1.0x heat @ 0m
-		local HeatMulFromDist = 1 - min(Distance / 94488, 1) -- 39.37 * 2400 = 94488
+		--0x heat at the heat range, scaling linearly to 1.0x at 0m
+		local HeatMulFromDist = 1 - min(Distance / ACE.GetIRSTHeatRange(), 1)
 		Heat = Heat * HeatMulFromDist
 
 		local AngleFromTarget = GetAngleBetweenVectors(PosDiff:GetNormalized(), SelfForward)

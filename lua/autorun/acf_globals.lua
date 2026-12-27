@@ -170,6 +170,15 @@ function ACE.GetEngineEfficiency(enginetype)
 	return ACE.Efficiency[enginetype] or ACE.Efficiency.GenericPetrol
 end
 
+ACE.LargeWorldIRSTHeatRange = 3543300 -- 90 km in source units; fitted to the OLS-35 rear-aspect figure vs a non-afterburning fighter (manufacturer data). No aspect modeling exists in ACE, so the heat signature spread stands in for it.
+
+--- Returns the IRST heat-attenuation range (zero-heat distance) in source units.
+-- @return number Heat range for the active gameplay profile.
+function ACE.GetIRSTHeatRange()
+	if ACE.IsLargeWorldActive() then return ACE.LargeWorldIRSTHeatRange end
+	return 94488 -- 39.37 * 2400
+end
+
 ACE.NormalizationFactor = 0.15                    -- at 0.1(10%) a round hitting a 70 degree plate will act as if its hitting a 63 degree plate, this only applies to capped and LRP ammunition.
 
 ---------------------------------- Rules & Legality ----------------------------------

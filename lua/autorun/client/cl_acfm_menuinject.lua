@@ -301,11 +301,16 @@ local function ModifyACEMenu(panel)
 
 		local data = acemenupanel.CData.CaliberSelect:GetValue()
 		if data then
-			local gunTbl = ACFEnts["Guns"][data]
-			local class = gunTbl.gunclass
+			-- The combo text is display text, not a guaranteed table key: scalable
+			-- classes hide the dropdown or carry keyed ids. Resolve through the
+			-- alias-aware path and tolerate junk instead of indexing raw.
+			local gunTbl = ACFEnts["Guns"][data] or (ACE.GunScale and ACE.GunScale.ResolveDef(data))
+			local class = gunTbl and gunTbl.gunclass
 
-			local Classes = ACE.Classes
-			timer.Simple(0.01, function() SetMissileGUIEnabled( acemenupanel, Classes.GunClass[class].type == "missile", gunTbl) end)
+			if class then
+				local Classes = ACE.Classes
+				timer.Simple(0.01, function() SetMissileGUIEnabled( acemenupanel, Classes.GunClass[class].type == "missile", gunTbl) end)
+			end
 		end
 
 	end

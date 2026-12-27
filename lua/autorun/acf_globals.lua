@@ -425,11 +425,15 @@ include("ace/shared/sh_ace_particles.lua")
 include("ace/shared/sh_ace_sound_loader.lua")
 include("autorun/acf_missile/folder.lua")
 include("ace/shared/sh_ace_functions.lua")
+include("ace/shared/sh_ace_gunpack.lua")
 include("ace/shared/sh_ace_loader.lua")
+AddCSLuaFile("ace/shared/ace_legacy_gun_aliases.lua")
+include("ace/shared/ace_legacy_gun_aliases.lua")
 AddCSLuaFile("ace/shared/sh_ace_scalable.lua")
 include("ace/shared/sh_ace_scalable.lua")
 include("ace/shared/sh_ace_concommands.lua")
 include("ace/shared/sh_acfm_roundinject.lua")
+include("ace/shared/compatibility/acf3_gunpack.lua")
 include("ace/shared/compatibility/cppiCompatibility.lua")
 include("ace/shared/sh_crewseat_base.lua")
 AddCSLuaFile("ace/shared/sh_crewseat_base.lua")
@@ -460,6 +464,7 @@ if SERVER then
 
     AddCSLuaFile("ace/client/cl_acfpermission.lua")
     AddCSLuaFile("ace/client/gui/cl_acfsetpermission.lua")
+    AddCSLuaFile("ace/client/gui/cl_ace_graph.lua")
 
 
 elseif CLIENT then
@@ -471,6 +476,7 @@ elseif CLIENT then
 
     include("ace/client/cl_acfpermission.lua")
     include("ace/client/gui/cl_acfsetpermission.lua")
+    include("ace/client/gui/cl_ace_graph.lua")
 
     CreateClientConVar("ace_mobility_rope_links", "1", true, true)
 

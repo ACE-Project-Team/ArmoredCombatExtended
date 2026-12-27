@@ -122,7 +122,15 @@ class LargeWorldBattlespaceTests(unittest.TestCase):
         self.assertIn("if BaseDistance > self.MaxRange then continue end", tracking)
         self.assertIn("if MissileDistance > self.MissileMaxRange then continue end", tracking)
         self.assertIn('ACE.GetLargeWorldValue(radar, "range")', antimissile)
-        self.assertIn('ACE.GetLargeWorldValue(ClassData, "spread")', gun)
+        self.assertEqual(2, gun.count('ACE.GetGunSpread(ClassData, Stats.calscale)'))
+
+    def test_gun_spread_scales_with_caliber_only_in_large_worlds(self):
+        getters = (LUA / "ace" / "shared" / "sh_acfm_getters.lua").read_text(encoding="utf-8")
+
+        self.assertIn("function ACE.GetGunSpread(classData, calscale)", getters)
+        self.assertIn('ACE.GetLargeWorldValue(classData, "spread")', getters)
+        self.assertIn("calscale ^ (-ACE.GunSpreadCaliberExp)", getters)
+        self.assertIn("ResolveLargeWorldActive()", getters)
 
     def test_directional_antimissile_radar_supports_optional_range(self):
         countermeasures = (LUA / "autorun" / "acf_missile" / "countermeasure" / "cm_globals.lua").read_text(encoding="utf-8")
@@ -213,7 +221,7 @@ class LargeWorldBattlespaceTests(unittest.TestCase):
         ))
 
         self.assertEqual(2000, values["irseekrange"])
-        self.assertAlmostEqual(14.0, values["fusetime"], delta=0.01)
+        self.assertAlmostEqual(20.0, values["fusetime"], delta=0.01)
 
         samples, final = simulate_missile(values, (14.0,))
 

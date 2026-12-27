@@ -490,9 +490,10 @@ ACE.DefineGun("FGM-148 ASM", {
 			startdelay			= 0.25,
 			thrust				= 134,
 			burntime			= 3,
-			fusetime			= 14,
+			fusetime			= 20, -- Covers the 2 km lock range plus the top-attack climb; past this the coasting missile is too slow to steer its dive.
 			dragcoef			= 0.001,
 			irseekrange			= 2000,
+			irheatrange			= 5000, -- ACE heat-model fit: any target warm enough for the launcher to lock stays visible at full range.
 		},
 
 		penmul			= math.sqrt(1.1),					-- HEAT velocity multiplier. Squared relation to penetration (math.sqrt(2) means 2x pen)	--was 0.797

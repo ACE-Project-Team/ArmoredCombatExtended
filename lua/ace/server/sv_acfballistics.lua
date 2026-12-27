@@ -1005,21 +1005,30 @@ function ACE.GenerateMissile(MissileData,Crate,BData) --Shorthand function for g
 	missile.ACE.Material = "RHA"
 	missile.RoundWeight = ACE.GetGunValue(BulletData, "weight") or 10
 
-	missile.Drag = MissileData.Drag
+	--In large worlds, missiles with a rack equivalent fly with that definition's motor and seeker range.
+	local GunId = ACE.IsLargeWorldActive() and MissileData.GunId or nil
+	missile.SeekerGunId = GunId
 
-	missile.Thrust = MissileData.Thrust
+	local function FlightValue(key, default)
+		local value = GunId and ACE.GetGunValue(GunId, key)
+		return value or default
+	end
+
+	missile.Drag = FlightValue("dragcoef", MissileData.Drag)
+
+	missile.Thrust = FlightValue("thrust", MissileData.Thrust)
 
 
-	missile.BurnTime = MissileData.BurnTime
-	missile.Burndelay = MissileData.MotorDelay
+	missile.BurnTime = FlightValue("burntime", MissileData.BurnTime)
+	missile.Burndelay = FlightValue("startdelay", MissileData.MotorDelay)
 
-	missile.BoostAccel = MissileData.BoostThrust
-	missile.BoostTime = MissileData.BoostTime
-	missile.BoostIgnitionDelay = MissileData.BoostDelay
+	missile.BoostAccel = FlightValue("boostacceleration", MissileData.BoostThrust)
+	missile.BoostTime = FlightValue("boostertime", MissileData.BoostTime)
+	missile.BoostIgnitionDelay = FlightValue("boostdelay", MissileData.BoostDelay)
 
-	missile.BoostKick = MissileData.InitialVelocity
+	missile.BoostKick = FlightValue("launchkick", MissileData.InitialVelocity)
 
-	missile.Lifetime = 20 --Can add this value later
+	missile.Lifetime = FlightValue("fusetime", 20)
 
 	missile.TurnRate = MissileData.TurnRate
 	missile.FinMul = MissileData.FinMul

@@ -75,6 +75,7 @@ SWEP.CarrySpeedMul			= 0.5
 SWEP.HeatAboveAmbient = 20 --Minimum Seeker Temp
 
 SWEP.TarEnt = NULL
+SWEP.MissileGunId = "FGM-148 ASM" --Rack missile this launcher matches in large worlds
 
 -- Adjust these variables to move the viewmodel's position
 SWEP.IronSightsPos = Vector( 5.2, -5, -4 )
@@ -257,7 +258,7 @@ function SWEP:GetWhitelistedEntsInCone()
 	local dist		= 0
 
 	local MinimumDistance = 1	*  39.37
-	local MaximumDistance = 2400  *  39.37
+	local MaximumDistance = (ACE.GetGunValue(self.MissileGunId, "irseekrange") or 2400) * 39.37
 
 	for _, scanEnt in ipairs(ScanArray) do
 
@@ -412,6 +413,8 @@ function SWEP:PrimaryAttack()
 
 			Mdl = "models/mcace/Jevelinemissile.mdl",
 
+			GunId = self.MissileGunId,
+
 			TurnRate = 320,
 			FinMul = 1.0,
 			ThrusterTurnRate = 30,
@@ -449,6 +452,10 @@ function SWEP:PrimaryAttack()
 
 		local MisEnt = ACE.GenerateMissile(MDat,BData.FakeCrate,BData)
 		MisEnt.TargetPos = self.TarEnt:GetPos()
+
+		if ACE.IsLargeWorldActive() then --Lets inertial navigation lead the target until the seeker picks it up
+			MisEnt.TargetVelocity = ACE.GetPhysicalParent(self.TarEnt):GetVelocity()
+		end
 
 		self:EmitSound(self.Primary.Sound)
 		self:SendWeaponAnim(ACT_VM_PRIMARYATTACK)

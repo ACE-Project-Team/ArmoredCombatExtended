@@ -66,8 +66,8 @@ function this:Configure(missile)
 	self.seekReduction	= ACE.GetGunValue(missile.BulletData, "seekreduction") or 1
 
 	local UnitsPerMeter = 39.3701
-	local seekRange = ACE.GetGunValue(missile.BulletData, "irseekrange")
-	local heatRange = ACE.GetGunValue(missile.BulletData, "irheatrange")
+	local seekRange = ACE.GetGunValue(missile.SeekerGunId or missile.BulletData, "irseekrange")
+	local heatRange = ACE.GetGunValue(missile.SeekerGunId or missile.BulletData, "irheatrange")
 
 	self.MaximumDistance = seekRange and seekRange * UnitsPerMeter or this.MaximumDistance
 	self.HeatRange = heatRange and heatRange * UnitsPerMeter or this.HeatRange

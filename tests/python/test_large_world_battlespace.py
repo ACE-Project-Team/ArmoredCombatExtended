@@ -91,8 +91,8 @@ class LargeWorldBattlespaceTests(unittest.TestCase):
         terrain = (LUA / "ace" / "shared" / "guidances" / "n_gps_terrain_avoiding.lua").read_text(encoding="utf-8")
         wire = (LUA / "ace" / "shared" / "guidances" / "b_wire.lua").read_text(encoding="utf-8")
 
-        self.assertIn('ACE.GetGunValue(missile.BulletData, "irseekrange")', infrared)
-        self.assertIn('ACE.GetGunValue(missile.BulletData, "irheatrange")', infrared)
+        self.assertIn('ACE.GetGunValue(missile.SeekerGunId or missile.BulletData, "irseekrange")', infrared)
+        self.assertIn('ACE.GetGunValue(missile.SeekerGunId or missile.BulletData, "irheatrange")', infrared)
         self.assertIn("dist / self.HeatRange", infrared)
         self.assertIn('ACE.GetGunValue(missile.BulletData, "radarseekrange")', radar)
         self.assertIn("if dist > self.MaximumDistance then continue end", radar)

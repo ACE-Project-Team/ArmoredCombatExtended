@@ -51,6 +51,12 @@ function ENT:Initialize()
 	self.MaxAccuracyOutsideSweetspot = 15
 	self.MinInaccuracy = 2
 
+	if ACE.IsLargeWorldActive() then
+		-- Angular error grows linearly with distance: 2 degrees is 70 m at 2 km but 2.8 km at 80 km.
+		self.MaxAccuracyOutsideSweetspot = 0.5
+		self.MinInaccuracy = 0.05
+	end
+
 	--Deg/s of inaccuracy reduced per second as the IRST dials in.
 	self.ResolveSpeedBase = 0.04
 	--Targets near the center are resolved fastest and at the highest resolution

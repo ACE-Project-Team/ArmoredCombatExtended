@@ -120,6 +120,32 @@ do
 		return Volume
 	end
 
+	-- How far an event can be heard by ear, in meters. Anchored on daytime field figures:
+	-- small arms ~3 km, single artillery shot ~5 km.
+	--   https://www.techinsider.ru/weapon/818133-vystrely-i-vzryvy-kak-opredelit-naskolko-oni-daleko-i-spastis/
+	-- A shell burst carries less far than gun fire, so a 155mm burst (15.2 m blast radius) gets 4 km.
+	--   https://www.bits.de/NRANEU/others/amd-us-archive/FM6-122%281964%29.pdf
+	-- Blast radius already follows the cube root of filler mass, so range scales linearly with it.
+	function ACE.GetBlastAudibleRange( Radius )
+		return Radius * 263
+	end
+
+	-- Propellant in kg: 3 km up to 0.02 kg (small arms), then +1 km per tenfold up to 6 km.
+	-- Heavy guns go further, by the cube root of propellant from 5 km at a 155mm full charge (13.5 kg).
+	function ACE.GetGunAudibleRange( Propellant )
+		local Range = math.Clamp(3000 + 1000 * math.log10(Propellant / 0.02), 3000, 6000)
+
+		return math.max(Range, 5000 * (Propellant / 13.5) ^ (1 / 3))
+	end
+
+	-- Volume multiplier that fades to silence over the last quarter of the audible range.
+	function ACE.SRangeFade( Distance, Range )
+		local Limit = Range * 39.37
+		if Distance >= Limit then return 0 end
+
+		return math.min((Limit - Distance) / (Limit * 0.25), 1)
+	end
+
 	function ACE.GetHeadPos( ply )
 		local plyPos	= ply.aceposoverride or ply:GetPos()
 		local headPos	= plyPos + ( not ply:InVehicle() and ( ( ply:Crouching() and Vector(0,0,28) ) or Vector(0,0,64) ) or Vector(0,0,0) )
@@ -300,6 +326,9 @@ do
 			local hearingPos = getHearingPos(hearingEntity)
 			local distance = (hearingPos - HitPos):Length()
 
+			local fade = ACE.SRangeFade(distance, ACE.GetBlastAudibleRange(Radius))
+			if fade == 0 then return end
+
 			local volume = 1 / ((hearingEntity:GetPos() - HitPos):Length() / 500) * Radius * 0.2
 			local pitch = math.Clamp(1000 / Radius, 25, 130)
 
@@ -310,7 +339,7 @@ do
 					volFix = volFix * 0.5
 				end
 
-				volume = ACE.SDistanceCompress(volume * volFix)
+				volume = ACE.SDistanceCompress(volume * volFix) * fade
 				pitch = pitch * pitchFix
 
 				-- Tinnitus function
@@ -346,6 +375,7 @@ do
 			end
 
 			-- underwater
+			volume = volume * fade
 			ACE.EmitSound( "ambient/water/water_splash" .. math.random(1,3) .. ".wav", hearingEntity, 75, math.max(pitch * 0.75,65), volume * 0.075 )
 			ACE.EmitSound( "^weapons/underwater_explode3.wav", hearingEntity, 75, math.max(pitch * 0.75,65), volume * 0.075 )
 		end
@@ -546,6 +576,7 @@ do
 		if not HasGun and not Origin then return end
 		if not Sound or Sound == "" then return end
 
+		local audibleRange = ACE.GetGunAudibleRange(Propellant)
 		Propellant = math.max(Propellant,50)
 
 		local hearingPos = getHearingPos(ACE.SGetHearingEntity( LocalPlayer() ))
@@ -569,6 +600,12 @@ do
 			local origin = self.Origin
 
 			local dist = (hearingPos - origin):Length()
+
+			local fade = ACE.SRangeFade(dist, audibleRange)
+			if fade == 0 then
+				self.Sound = nil
+				return
+			end
 
 			-- get the "State" which is what distance the sound should use
 			local soundDistance = getFireSoundDistance(dist, Propellant * 40 * ACE.DistanceMultipler)
@@ -597,7 +634,7 @@ do
 			end
 
 			self.Origin = hearingPos + (origin - hearingPos):GetNormalized() * 64
-			self.Volume = ACE.SDistanceCompress((1 / (dist / 500) * Propellant / 18) * volFix)
+			self.Volume = ACE.SDistanceCompress((1 / (dist / 500) * Propellant / 18) * volFix) * fade
 		end
 	end
 

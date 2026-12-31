@@ -1,5 +1,6 @@
 SWEP.PrintName = "Deagle"
 SWEP.Base = "weapon_ace_base"
+SWEP.NPCMaxRange = 1500
 SWEP.Category = "ACE Weapons"
 SWEP.SubCategory = "Pistols"
 SWEP.Purpose = "SO MUCH RECOIL"
@@ -90,7 +91,7 @@ function SWEP:InitBulletData()
 	--self.BulletData.DragCoef = 0.015 --Alternatively manually set it
 	self.BulletData.DragCoef  = ((self.BulletData.FrArea / 10000) / self.BulletData.ProjMass)
 	--Don't touch below here
-	self.BulletData.MuzzleVel = ACE_MuzzleVelocity(self.BulletData.PropMass, self.BulletData.ProjMass, self.BulletData.Caliber)
+	self.BulletData.MuzzleVel = ACE.MuzzleVelocity(self.BulletData.PropMass, self.BulletData.ProjMass, self.BulletData.Caliber)
 	self.BulletData.ShovePower = 0.2
 	self.BulletData.KETransfert = 0.3
 	self.BulletData.PenArea = self.BulletData.FrArea ^ ACE.PenAreaMod * 1

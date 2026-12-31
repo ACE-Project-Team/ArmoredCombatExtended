@@ -2,7 +2,9 @@ AddCSLuaFile("cl_init.lua")
 AddCSLuaFile("shared.lua")
 
 include("shared.lua")
-local TraceMissileLOS = include("acf/shared/sh_ace_missiletrace.lua")
+local TraceMissileLOS = include("ace/shared/sh_ace_missiletrace.lua")
+
+local LauncherIgnoreTime = 0.5 --Seconds a player or NPC launcher can't be hit by its own missile
 
 DEFINE_BASECLASS("acf_explosive")
 
@@ -97,7 +99,7 @@ function ENT:Initialize()
 
 	self:SetNW2Bool("MissileActive", false)
 
-	ACE_AssignMissileUniqueID(self)
+	ACE.AssignMissileUniqueID(self)
 
 	--[[
 	self.LOSTraceData = {
@@ -114,6 +116,7 @@ end
 function ENT:Think()
 
 	if self.Exploded then return true end
+	if not self.LastThink then return true end --Initialize did not finish, so there is no flight state to step
 
 	local CT = ACE.CurTime
 	DeltaTime = CT - self.LastThink
@@ -295,7 +298,7 @@ function ENT:Think()
 						self:StopParticles()
 						if TMul > 0 then
 							self:SetNW2Bool("MissileActive", true)
-							local effect = self.BoostEffect or ACE_GetGunValue(self.BulletData, "effectbooster")
+							local effect = self.BoostEffect or ACE.GetGunValue(self.BulletData, "effectbooster")
 							if effect then
 								ParticleEffectAttach( effect, PATTACH_POINT_FOLLOW, self, self:LookupAttachment("exhaust") or 0 )
 								self.UpdateFX = false
@@ -345,7 +348,7 @@ function ENT:Think()
 						self:StopParticles()
 						if TMul > 0 then
 							self:SetNW2Bool("MissileActive", true)
-							local effect = self.BoostEffect or ACE_GetGunValue(self.BulletData, "effect")
+							local effect = self.BoostEffect or ACE.GetGunValue(self.BulletData, "effect")
 							if effect then
 								ParticleEffectAttach( effect, PATTACH_POINT_FOLLOW, self, self:LookupAttachment("exhaust") or 0 )
 								self.UpdateFX = false
@@ -451,10 +454,36 @@ function ENT:Think()
 
 			local AngAdjust = Tarang
 
-			local adjustedrate = self.TurnRate * DMul * DeltaTime * (self.Speed^2 / 10000) * math.cos(AngleOfAttack) + self.ThrustTurnRate * DeltaTime
+			--Cap nose rotation authority at the level a 200 m/s missile has. Uncapped, the
+			--speed-squared scaling lets a fast missile rotate tens of degrees in a single tick,
+			--which makes the guidance loop bang back and forth at tick frequency instead of
+			--tracking smoothly. Trajectory turn rate comes from the fins, not nose slew speed.
+			local adjustedrate = self.TurnRate * DMul * DeltaTime * math.min(self.Speed^2 / 10000, 4) * math.cos(AngleOfAttack) + self.ThrustTurnRate * DeltaTime
 			AngAdjust = self:LocalToWorldAngles(Angle(math.Clamp(AngAdjust.pitch, -adjustedrate, adjustedrate), math.Clamp(AngAdjust.yaw, -adjustedrate, adjustedrate), 0)) --math.Clamp(AngAdjust.roll, -adjustedrate, adjustedrate)
 			AngAdjust = Angle(AngAdjust.pitch,AngAdjust.yaw,0)
-			self:SetAngles(AngAdjust + Angle(math.Clamp( DifFacing.pitch, 0, 100 ), math.Clamp( DifFacing.yaw, -100, 100 ),0) * 2 * DeltaTime * EnableRotation)
+
+			local Attitude = AngAdjust + Angle(math.Clamp( DifFacing.pitch, 0, 100 ), math.Clamp( DifFacing.yaw, -100, 100 ),0) * 2 * DeltaTime * EnableRotation
+
+			--Cap the demanded angle of attack. The fin alignment force grows with speed squared,
+			--so every degree of nose-vs-flight misalignment bleeds serious energy at high speed,
+			--and the steering loop hunts at large-world velocities without a limit. Turn authority
+			--also grows with speed squared, so even a few degrees of alpha is plenty at high speed.
+			local MaxAoA = ACE.GetGunValue(self.BulletData, "maxaoa") or math.Clamp(3500 / math.max(self.Speed, 1), 3, 20)
+			local NewFacing = Attitude:Forward()
+			local FaceDot = math.Clamp(NewFacing:Dot(FlightDir), -1, 1)
+
+			if math.deg(math.acos(FaceDot)) > MaxAoA and FaceDot < 1 then
+				local Axial = FlightDir * FaceDot
+				local Radial = NewFacing - Axial
+				local RadialLen = Radial:Length()
+
+				if RadialLen > 0 then
+					Radial = Radial * (math.sin(math.rad(MaxAoA)) / RadialLen)
+					Attitude = (Axial + Radial):GetNormalized():Angle()
+				end
+			end
+
+			self:SetAngles(Attitude)
 			--self:SetAngles(AngAdjust)
 
 		else
@@ -483,11 +512,41 @@ function ENT:Think()
 		--Detonation by fuse, if available
 
 		if self.CanDetonate == true then
-			local tr = TraceMissileLOS(
-				Pos + self.Flight * DeltaTime * -30,
-				Pos + self.Flight * DeltaTime * 49,
-				{self}
-			)
+			local tr = { Hit = false }
+
+			--Missiles that leave through the top of the skybox keep flying untraced until they fall back below the exit level
+			local AboveSky = false
+
+			if self.SkyLvL then
+				if Pos.z + ACE.SkyboxGraceZone > self.SkyLvL then
+					AboveSky = true
+				elseif not util.IsInWorld(Pos) then
+					self:Remove()
+					return
+				else
+					self.SkyLvL = nil
+				end
+			end
+
+			--Nothing is hit during the missile's ghost time, so it clears whatever launched it
+			if not AboveSky and CT >= self.TimeOfLaunch + (self.GhostTime or 0) then
+				local Back = self.Flight * DeltaTime * -30
+
+				--Never look back past the launch point, or the first step reaches into the launcher
+				if self.LaunchPos then
+					local Flown = Pos:Distance(self.LaunchPos)
+					if Back:Length() > Flown then Back = Back:GetNormalized() * Flown end
+				end
+
+				--A player or NPC launcher is not part of a contraption, so it is filtered out for the first moments of flight
+				local Filter = {self}
+				local Launcher = self.Launcher
+				if IsValid(Launcher) and (Launcher:IsPlayer() or Launcher:IsNPC()) and CT < self.TimeOfLaunch + LauncherIgnoreTime then
+					Filter[2] = Launcher
+				end
+
+				tr = TraceMissileLOS(Pos + Back, Pos + self.Flight * DeltaTime * 49, Filter)
+			end
 
 			--[[
 			self.LOSTraceData.start = Pos + self.Flight * DeltaTime * -30
@@ -497,9 +556,16 @@ function ENT:Think()
 
 			local Exit = false
 
-			if tr.Hit then --and (not tr.HitSky) and util.IsInWorld( tr.HitPos ) -- Removed passing outside the world
+			if tr.Hit then
 
-				if tr.Entity:IsValid() then
+				--The horizontal skybox plane never detonates missiles: going up marks the exit level, coming back down passes through
+				if tr.HitSky and (tr.HitNormal == Vector(0, 0, -1) or tr.HitNormal == Vector(0, 0, 1)) then
+					if tr.HitNormal == Vector(0, 0, -1) then
+						self.SkyLvL = tr.HitPos.z
+					end
+
+					Exit = true
+				elseif tr.Entity:IsValid() then
 					local HitCont = tr.Entity:CFW_GetContraption() or {}
 					if HitCont == self.Contraption then
 						Exit = true
@@ -614,13 +680,20 @@ end
 
 function ENT:ConfigureLaunch()
 
+	self:SetNWFloat("ACE_Caliber", self.Bulletdata2.Caliber or 0) --Sizes the client flight sound
+	self:SetNWBool("ACE_InFlight", true)
 	--self.GuidanceActivationDelay = self.GuidanceActivationDelay + CT
 	self.MissilePosition = self:GetPos()
+	self.LaunchPos = self.MissilePosition
 
 	local CT = CurTime()
 	ACE.ActiveMissiles[self] = true
 	self.Fuse:Configure(self, self.Guidance)
 	self.TimeOfLaunch = CT
+
+	self.FakeCrate = ents.Create( "acf_fakecrate2" )
+	self.FakeCrate:RegisterTo( self.Bulletdata2 )
+	self:DeleteOnRemove( self.FakeCrate )
 
 end
 
@@ -628,6 +701,7 @@ function ENT:Detonate()
 	if self.Exploded then return end
 
 	self.Exploded = true
+	self:SetNWBool("ACE_InFlight", false)
 	ACE.ActiveMissiles[self] = nil
 
 	local HEWeight = self.Bulletdata2.BoomFillerMass or self.Bulletdata2.FillerMass or 0
@@ -644,7 +718,7 @@ function ENT:Detonate()
 
 	if not IsValid(self) then return end
 
-	local fakecrate = ents.Create("acf_fakecrate2")
+	local fakecrate = IsValid( self.FakeCrate ) and self.FakeCrate or ents.Create( "acf_fakecrate2" )
 	self.Bulletdata2["Gun"]			= self
 	--self.FakeCrate = self.FakeCrate or ents.Create("acf_fakecrate2")
 	self.Bulletdata2["Crate"] = fakecrate:EntIndex()
@@ -669,7 +743,9 @@ function ENT:Detonate()
 	self.Bulletdata2["Flight"] = self.Flight * 39.37 * self.MissileVelocityMul
 
 	self.Bulletdata2.Pos = self:GetPos()
-	self.Bulletdata2.Owner = self:CPPIGetOwner()
+	--Prop protection only takes players as owners, so an NPC launch keeps its shooter in DamageOwner
+	local Shooter = self.DamageOwner
+	self.Bulletdata2.Owner = isentity(Shooter) and IsValid(Shooter) and Shooter or self:CPPIGetOwner()
 
 	self.CreateShell = ACE.RoundTypes[self.Bulletdata2.Type].create
 	self:CreateShell( self.Bulletdata2 )
@@ -711,7 +787,7 @@ do
 	function ENT:ACF_OnDamage( Ent, Energy, FrArea, _, Inflictor, _, Type )	--This function needs to return HitRes
 
 		local Mul	= (( HEtbl[Type] and 0.1 ) or 1) --HE penetrators better penetrate the armor of missiles
-		local HitRes	= ACE_PropDamage( Ent, Energy , FrArea * Mul, 0, Inflictor ) --Calling the standard damage prop function. Angle of incidence set to 0 for more consistent damage.
+		local HitRes	= ACE.PropDamage( Ent, Energy , FrArea * Mul, 0, Inflictor ) --Calling the standard damage prop function. Angle of incidence set to 0 for more consistent damage.
 		--local Activated = ACE_Check( Ent )
 	--local CanDo = hook.Run("ACE_BulletDamage", Activated, Ent, Energy, FrArea, 0, Inflictor )
 

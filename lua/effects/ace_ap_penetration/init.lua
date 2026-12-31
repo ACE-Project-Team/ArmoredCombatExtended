@@ -70,6 +70,7 @@ function EFFECT:Init( data )
 	if IsValid(self.AmmoCrate) then
 		self.Id      = self.AmmoCrate:GetNWString( "AmmoType", "AP" )
 		self.Caliber = self.AmmoCrate:GetNWFloat( "Caliber", 10 )
+		self.FinsCut = data:GetRadius() < self.Caliber * 2.5
 	else
 		self.Id = "AP"
 		self.Caliber = 1 -- If you lose the crate at this point, adding a 10cm (100mm) could lead to cases like doing huge sparks from a 7.62mm MG...
@@ -92,7 +93,7 @@ function EFFECT:Init( data )
 		MatVal = ACE.GetMaterialName( Mat )
 		if SurfaceTr.HitNonWorld then --Overide with ACE prop material
 			local TEnt = SurfaceTr.Entity
-			if  TEnt:IsPlayer() or TEnt:IsNPC() then --Super disgusting. Get rid of this ASAP.
+			if  TEnt:IsPlayer() or TEnt:IsNPC() or TEnt:IsRagdoll() then --Super disgusting. Get rid of this ASAP.
 				MatVal = "Flesh"
 			else
 				MatVal = "Metal"
@@ -100,7 +101,7 @@ function EFFECT:Init( data )
 			--self.HitNorm = -self.HitNorm
 			--self.DirVec = -self.DirVec
 			--[[local TEnt = SurfaceTr.Entity
-				--I guess the material is serverside only ATM? TEnt.ACF.Material doesn't return anything valid.
+				--I guess the material is serverside only ATM? TEnt.ACE.Material doesn't return anything valid.
 				--TODO: Add clienside way to get ACF Material
 				MatVal = "Metal"
 			]]--
@@ -141,12 +142,23 @@ function EFFECT:Init( data )
 			--DecalMat = "Impact.Glass"
 		elseif  MatVal == "Flesh"  then
 			self:Flesh( Color( 100,0,0, 150 ) )
+			DecalMat = ACE.GetBloodDecal( SurfaceTr.Entity )
 		else
 			self:Dust( SMKColor )
 		end
 
-		util.Decal(DecalMat, FTrace.StartPos, FTrace.HitPos + self.DirVec * 50, nil )
-		util.Decal(DecalMat, BTrace.StartPos, BTrace.HitPos - self.DirVec * 50, BackTraceFilter )
+		local Key = MatVal ~= "Flesh" and ACE.GetDamageDecal( self.Id, true, self.FinsCut, MatVal )
+		if Key then
+			if IsValid( FTrace.Entity ) or FTrace.HitWorld then
+				ACE.PlaceDecal( Key, FTrace.Entity, FTrace.HitPos, FTrace.HitNormal, ACE.DecalCaliber( Key, self.AmmoCrate, self.Caliber / 2 ) )
+			end
+			if IsValid( BTrace.Entity ) and BTrace.Entity == FTrace.Entity then
+				ACE.PlaceDecal( Key, BTrace.Entity, BTrace.HitPos, self.DirVec, ACE.DecalCaliber( Key, self.AmmoCrate, self.Caliber / 2 ) )
+			end
+		elseif DecalMat then
+			util.Decal(DecalMat, FTrace.StartPos, FTrace.HitPos + self.DirVec * 50, nil )
+			util.Decal(DecalMat, BTrace.StartPos, BTrace.HitPos - self.DirVec * 50, BackTraceFilter )
+		end
 
 		self.Normal = FTrace.HitNormal
 		if IsValid(FTrace.Entity) then

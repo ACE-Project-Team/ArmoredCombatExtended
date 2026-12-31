@@ -11,6 +11,11 @@ ENTITY_ROOT = LUA_ROOT / "entities"
 
 
 class RepositoryStructureTests(unittest.TestCase):
+    def test_native_setup_generates_the_dsl_suite_in_the_mounted_addon(self):
+        setup = (REPO / "tests/prepare_gluatest_dependencies.sh").read_text(encoding="utf-8")
+        self.assertIn("garrysmod_override/addons/project", setup)
+        self.assertIn("generated_core_validation.lua", setup)
+
     def test_entity_directories_have_the_standard_file_set(self):
         entity_dirs = sorted(
             path
@@ -97,7 +102,7 @@ class RepositoryStructureTests(unittest.TestCase):
                     )
 
     def test_loader_declared_shared_folders_exist(self):
-        loader = (LUA_ROOT / "acf" / "shared" / "sh_ace_loader.lua").read_text(
+        loader = (LUA_ROOT / "ace" / "shared" / "sh_ace_loader.lua").read_text(
             encoding="utf-8"
         )
         folders = re.findall(r"^\s*\"([a-z]+)\",\s*$", loader, re.MULTILINE)
@@ -105,7 +110,7 @@ class RepositoryStructureTests(unittest.TestCase):
 
         for folder in folders:
             with self.subTest(folder=folder):
-                directory = LUA_ROOT / "acf" / "shared" / folder
+                directory = LUA_ROOT / "ace" / "shared" / folder
                 self.assertTrue(directory.is_dir())
                 self.assertTrue(list(directory.glob("*.lua")))
 

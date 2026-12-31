@@ -1,5 +1,6 @@
 SWEP.PrintName = "FIM-92 Stinger"
 SWEP.Base = "weapon_ace_base"
+SWEP.NPCUsable = false --Not offered to NPCs
 SWEP.Category = "ACE Weapons"
 SWEP.SubCategory = "Special"
 SWEP.Purpose = "Fire and forget about it"
@@ -73,6 +74,7 @@ SWEP.CarrySpeedMul			= 0.7
 SWEP.HeatAboveAmbient = 20 --Minimum Seeker Temp
 
 SWEP.TarEnt = NULL
+SWEP.MissileGunId = "FIM-92 SAM" --Rack missile this launcher matches in large worlds
 
 -- Adjust these variables to move the viewmodel's position
 SWEP.IronSightsPos = Vector( 5.2, -13, -4 )
@@ -137,7 +139,7 @@ function SWEP:InitBulletData()
 	self.BulletData.DragCoef = ((self.BulletData.FrArea / 10000) / self.BulletData.ProjMass)
 --	print(self.BulletData.SlugDragCoef)
 	--Don't touch below here
-	self.BulletData.MuzzleVel = ACE_MuzzleVelocity(self.BulletData.PropMass, self.BulletData.ProjMass, self.BulletData.Caliber)
+	self.BulletData.MuzzleVel = ACE.MuzzleVelocity(self.BulletData.PropMass, self.BulletData.ProjMass, self.BulletData.Caliber)
 	self.BulletData.ShovePower = 0.2
 	self.BulletData.KETransfert = 0.3
 	self.BulletData.PenArea = self.BulletData.FrArea ^ ACE.PenAreaMod
@@ -147,7 +149,7 @@ function SWEP:InitBulletData()
 	self.BulletData.Flight = Vector(0, 0, 0)
 	self.BulletData.BoomPower = self.BulletData.PropMass + self.BulletData.FillerMass
 	--		local SlugEnergy = ACE_Kinetic( self.BulletData.MuzzleVel * 39.37 + self.BulletData.SlugMV * 39.37 , self.BulletData.SlugMass, 999999 )
-	local SlugEnergy = ACE_Kinetic(self.BulletData.MuzzleVel * 39.37 + self.BulletData.SlugMV * 39.37, self.BulletData.SlugMass, 999999)
+	local SlugEnergy = ACE.Kinetic(self.BulletData.MuzzleVel * 39.37 + self.BulletData.SlugMV * 39.37, self.BulletData.SlugMass, 999999)
 	self.BulletData.MaxPen = (SlugEnergy.Penetration / self.BulletData.SlugPenArea) * ACE.KEtoRHA
 	--		print("SlugPen: " .. self.BulletData.MaxPen)
 	--For Fake Crate
@@ -210,7 +212,7 @@ function SWEP:GetWhitelistedEntsInCone()
 	local dist		= 0
 
 	local MinimumDistance = 1	*  39.37
-	local MaximumDistance = 2400  *  39.37
+	local MaximumDistance = (ACE.GetGunValue(self.MissileGunId, "irseekrange") or 2400) * 39.37
 
 	for _, scanEnt in ipairs(ScanArray) do
 
@@ -290,7 +292,7 @@ function SWEP:AcquireLock()
 				end
 
 				dist = difpos:Length()
-				Heat = ACE_InfraredHeatFromProp(scanEnt, dist)
+				Heat = ACE.InfraredHeatFromProp(scanEnt, dist)
 			end
 
 			--Skip if not Hotter than AmbientTemp in deg C.
@@ -365,6 +367,8 @@ function SWEP:PrimaryAttack()
 
 			Mdl = "models/missiles/fim_92.mdl",
 
+			GunId = self.MissileGunId,
+
 			TurnRate = 240,
 			FinMul = 0.4,
 			ThrusterTurnRate = 0,
@@ -400,8 +404,12 @@ function SWEP:PrimaryAttack()
 		BData.Crate = BData.FakeCrate:EntIndex()
 		--self:DeleteOnRemove(BData.FakeCrate)
 
-		local MisEnt = ACE_GenerateMissile(MDat,BData.FakeCrate,BData)
+		local MisEnt = ACE.GenerateMissile(MDat,BData.FakeCrate,BData)
 		MisEnt.TargetPos = self.TarEnt:GetPos()
+
+		if ACE.IsLargeWorldActive() then --Lets inertial navigation lead the target until the seeker picks it up
+			MisEnt.TargetVelocity = ACE.GetPhysicalParent(self.TarEnt):GetVelocity()
+		end
 
 		--self.MissileEntity.TargetPos
 		self:EmitSound(self.Primary.Sound)
@@ -437,8 +445,8 @@ function SWEP:Think()
 
 		if IsValid(lasttarget) then
 
-			local RootCTarget	= ACE_GetPhysicalParent( CurTarget )
-			local RootLastTarget = ACE_GetPhysicalParent( lasttarget ) --looking for the physical entity of the last target.
+			local RootCTarget	= ACE.GetPhysicalParent( CurTarget )
+			local RootLastTarget = ACE.GetPhysicalParent( lasttarget ) --looking for the physical entity of the last target.
 
 			if IsValid(RootCTarget) and IsValid(RootLastTarget) then
 

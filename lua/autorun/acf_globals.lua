@@ -1,85 +1,10 @@
--- Keep a legacy view available for the intentionally unchanged E2 and
--- Starfall adapters only when the ACF addon did not create its own table.
-local ACFAddonInstalled = file.Exists("autorun/acf_loader.lua", "LUA")
-local ACECompatibilityView = not ACFAddonInstalled and (ACF == nil or rawget(ACF, "__ACECompatibilityView") == true)
-ACF = ACF or {}
-
 ACE               = ACE or {}
-local InstalledLegacyGlobals = {}
 
--- Resolve the remaining legacy function symbols through ACE. without copying
--- them into new globals. This keeps existing extensions working while callers
--- migrate to the table namespace; functions that have already been moved take
--- precedence over the fallback.
-do
-    local Meta = getmetatable(ACE) or {}
-    local PreviousIndex = Meta.__index
+if SERVER then AddCSLuaFile("ace/shared/sh_ace_entity_state.lua") end
+include("ace/shared/sh_ace_entity_state.lua")
 
-    Meta.__index = function(Table, Key)
-        local Value
-
-        if type(PreviousIndex) == "function" then
-            Value = PreviousIndex(Table, Key)
-        elseif type(PreviousIndex) == "table" then
-            Value = PreviousIndex[Key]
-        end
-
-        if Value ~= nil then return Value end
-
-        return rawget(_G, "ACE_" .. Key)
-    end
-
-    setmetatable(ACE, Meta)
-end
-
-if ACECompatibilityView then
-    rawset(ACF, "__ACECompatibilityView", true)
-    setmetatable(ACF, {
-        __index = function(_, key)
-            return ACE[key]
-        end
-    })
-end
-
-ACE.LegacyCompatibility = ACECompatibilityView
-
--- Exposed so files that are include()'d later (e.g. sh_ace_loader.lua) can
--- install legacy globals themselves, ahead of any content they in turn load.
--- This must exist before anything that might load third-party content packs
--- still calling pre-rename ACF_ names directly.
-function ACE_InstallLegacyGlobal(name, implementation)
-    if not ACE.LegacyCompatibility then return end
-    if rawget(_G, name) == nil and implementation ~= nil then
-        rawset(_G, name, implementation)
-        InstalledLegacyGlobals[name] = implementation
-    end
-end
-
-function ACE_RunLegacyHook(Name, ...)
-    if ACE.LegacyCompatibility then
-        return hook.Run(Name, ...)
-    end
-end
-
--- ACF's loader can run later in the same autorun pass. If it does, remove the
--- temporary ACE compatibility view before ACF starts using its own namespace.
-local function RemoveCompatibilityView()
-    if not ACE.LegacyCompatibility then return end
-
-    ACE.LegacyCompatibility = false
-    rawset(ACF, "__ACECompatibilityView", nil)
-    setmetatable(ACF, nil)
-
-    for name, value in pairs(InstalledLegacyGlobals) do
-        if rawget(_G, name) == value then rawset(_G, name, nil) end
-    end
-end
-
-hook.Add("ACE_OnLoadAddon", "ACE_RemoveCompatibilityView", RemoveCompatibilityView)
-hook.Add("ACF_OnLoadAddon", "ACE_RemoveCompatibilityView", function(...)
-    RemoveCompatibilityView()
-    return hook.Run("ACE_OnLoadAddon", ...)
-end)
+ACE.CurTime       = CurTime()
+ACE.SysTime       = SysTime()
 
 ACE.AmmoTypes = {}
 ACE.MenuFunc = {}
@@ -175,6 +100,8 @@ ACE.HEATMulAmmo       = 30                        -- HEAT slug damage multiplier
 ACE.HEATMulFuel       = 4                        -- needs less multiplier, much less health than ammo
 ACE.HEATMulEngine     = 20                        -- likewise
 ACE.HEATPenLayerMul   = 0.95                    -- HEAT base energy multiplier
+ACE.KineticDamageThreshold = 0.65              -- Minimum fraction of plate-defeat energy that can deal kinetic armor damage
+ACE.HealthRefmm       = 10                      -- armor thickness (mm RHA equivalent) where prop health matches the legacy area-only value. Health now scales with armor mass so thick plates can no longer be chewed down by sustained autocannon fire
 ACE.HEATAirGapFactor  = 0.15                        --% velocity loss for every meter traveled. 0.2x means HEAT loses 20% of its energy every 2m traveled. 1m is about typical for the sideskirt spaced armor of most tanks.
 ACE.HEATBoomConvert   = 1 / 3                    -- percentage of filler that creates HE damage at detonation
 ACE.HEATPlungingReduction = 4                    --Multiplier for the penarea of HEAT shells. 2x is a 50% reduction in penetration, 4x 25% and so on.
@@ -197,7 +124,7 @@ ACE.TraceFilter       = {        -- entities that cause issue with acf and shoul
     prop_vehicle_crane   = true,
     prop_dynamic         = true,
     npc_strider          = true,
-    -- sent_prop2mesh       = true,
+    sent_prop2mesh       = true,
     worldspawn           = true, --The worldspawn in infinite maps is fake. Since the IsWorld function will not do something to avoid this case, that i will put it here.
 
 }
@@ -210,6 +137,47 @@ ACE.MVScale           = 0.5                    -- Propellant to MV convertion ex
 ACE.PDensity          = 1.6                    -- Gun propellant density (Real powders go from 0.7 to 1.6, i'm using higher densities to simulate case bottlenecking)
 ACE.PhysMaxVel        = 8000
 
+
+-- Large-world gameplay tuning resolves these physics scales to their real-world values.
+-- The stock values compress fuel endurance and velocity retention so they read correctly
+-- at the engagement distances of the stock ~832 m world; extended-coordinate maps are
+-- fought at real combat ranges, where the compression distorts ballistics instead.
+ACE.LargeWorldDragDiv = 110            -- effective Cd ~0.6, reproducing measured fin-stabilized velocity loss (~55 m/s per km for APFSDS-class rounds)
+ACE.LargeWorldFuelRate = 1             -- 1.0 approximates real-world fuel consumption
+ACE.LargeWorldElectricEfficiency = 0.85 -- real battery-to-wheel efficiency; stock 0.6 is a balance nerf
+
+--- Returns the drag divisor shells are simulated with.
+-- @return number Drag divisor for the active gameplay profile.
+function ACE.GetDragDiv()
+	if ACE.IsLargeWorldActive() then return ACE.LargeWorldDragDiv end
+	return ACE.DragDiv
+end
+
+--- Returns the fuel consumption multiplier engines are simulated with.
+-- @return number Fuel rate multiplier for the active gameplay profile.
+function ACE.GetFuelRate()
+	if ACE.IsLargeWorldActive() then return ACE.LargeWorldFuelRate end
+	return ACE.FuelRate
+end
+
+--- Returns the effective fuel-efficiency figure for an engine type.
+-- @param enginetype string Engine type key into ACE.Efficiency.
+-- @return number Brake specific fuel consumption in kg per kWh, or conversion efficiency for electrics.
+function ACE.GetEngineEfficiency(enginetype)
+	if enginetype == "Electric" and ACE.IsLargeWorldActive() then
+		return ACE.LargeWorldElectricEfficiency
+	end
+	return ACE.Efficiency[enginetype] or ACE.Efficiency.GenericPetrol
+end
+
+ACE.LargeWorldIRSTHeatRange = 3543300 -- 90 km in source units; fitted to the OLS-35 rear-aspect figure vs a non-afterburning fighter (manufacturer data). No aspect modeling exists in ACE, so the heat signature spread stands in for it.
+
+--- Returns the IRST heat-attenuation range (zero-heat distance) in source units.
+-- @return number Heat range for the active gameplay profile.
+function ACE.GetIRSTHeatRange()
+	if ACE.IsLargeWorldActive() then return ACE.LargeWorldIRSTHeatRange end
+	return 94488 -- 39.37 * 2400
+end
 
 ACE.NormalizationFactor = 0.15                    -- at 0.1(10%) a round hitting a 70 degree plate will act as if its hitting a 63 degree plate, this only applies to capped and LRP ammunition.
 
@@ -301,15 +269,6 @@ if SERVER then
     CreateConVar("ace_meshvalue", 1)
 
     CreateConVar("ace_restrictinfo", 1)                -- 0=any, 1=owned
-    -- The unchanged Starfall adapter still reads the legacy name. Create this
-    -- default-only compatibility cvar only when ACF did not provide it.
-    if ACECompatibilityView then
-        CreateConVar("acf_restrictinfo", 1)
-        cvars.AddChangeCallback("ace_restrictinfo", function(_, _, new)
-            local legacy = GetConVar("acf_restrictinfo")
-            if legacy then legacy:SetInt(new) end
-        end, "ACE_LegacyRestrictInfo")
-    end
     cvars.RemoveChangeCallback("ace_restrictinfo", "ACE_CVarChangeCallback")
     cvars.AddChangeCallback("ace_restrictinfo", function(_, _, new)
         ACE.RestrictInfo = tobool(new)
@@ -349,6 +308,8 @@ if SERVER then
     CreateConVar("ace_ammomod", 1, FCVAR_ARCHIVE)
     CreateConVar("ace_gunfire", 1, FCVAR_ARCHIVE)
 
+    CreateConVar( "ace_bodyarmor_min_damage", 4, FCVAR_ARCHIVE )  -- Hits that body armor stopped or let through deal no damage below this many HP. HL2 suit armor doesn't count.
+
     -- Debris
     CreateConVar("ace_debris_lifetime", 30, FCVAR_ARCHIVE)
     CreateConVar("ace_debris_children", 1, FCVAR_ARCHIVE)
@@ -367,7 +328,34 @@ if SERVER then
     --Uses non-torqueing recoil if there are problems
     CreateConVar("ace_legacyrecoil", 0, FCVAR_ARCHIVE)
 
-    function ACE_CVarChangeCallback(CVar, _, New)
+    -- Large-world gameplay tuning: 0 disables it, 1 enables it automatically
+    -- with extended coordinates, and 2 forces it on for testing.
+    CreateConVar("ace_largeworld_mode", 1, FCVAR_ARCHIVE)
+
+    --- Re-evaluates and replicates the large-world gameplay tuning state.
+    -- The state is static for a level except when ace_largeworld_mode changes.
+    function ACE.UpdateLargeWorldState()
+        if not ACE.GetLargeWorldMode or not ACE.IsLargeWorldActive then return end
+
+        local mode = ACE.GetLargeWorldMode()
+
+        ACE.LargeWorldActive = nil
+        local active = ACE.IsLargeWorldActive()
+
+        ACE.LargeWorldActive = active
+
+        SetGlobal2Int("ACE.LargeWorldMode", mode)
+        SetGlobal2Bool("ACE.LargeWorldActive", active)
+
+        if active and not ACE.LargeWorldNoticePrinted then
+            print("[ACE] Large-world gameplay tuning enabled. Set ace_largeworld_mode 0 to disable it, or 2 to force it on.")
+            ACE.LargeWorldNoticePrinted = true
+        elseif not active then
+            ACE.LargeWorldNoticePrinted = false
+        end
+    end
+
+    function ACE.CVarChangeCallback(CVar, _, New)
 
         if CVar == "ace_healthmod" then
             ACE.Threshold = 264.7 / math.max(New, 0.01)
@@ -391,6 +379,8 @@ if SERVER then
             ACE.ScaledEntsMax = math.max(New,1)
         elseif CVar == "ace_legacyrecoil" then
             ACE.UseLegacyRecoil = math.floor(math.Clamp(New, 0, 1))
+        elseif CVar == "ace_largeworld_mode" then
+            ACE.UpdateLargeWorldState()
         elseif CVar == "ace_legality_enginesrequirefuel" then
             ACE.EnginesRequireFuel = math.ceil(math.Clamp(New, 0, 1))
         elseif CVar == "ace_legality_largeenginesneeddriver" then
@@ -408,23 +398,24 @@ if SERVER then
         end
     end
 
-cvars.AddChangeCallback("ace_healthmod", ACE_CVarChangeCallback)
-cvars.AddChangeCallback("ace_armormod", ACE_CVarChangeCallback)
-cvars.AddChangeCallback("ace_ammomod", ACE_CVarChangeCallback)
-cvars.AddChangeCallback("ace_spalling", ACE_CVarChangeCallback)
-cvars.AddChangeCallback("ace_spalling_multiplier", ACE_CVarChangeCallback)
-cvars.AddChangeCallback("ace_gunfire", ACE_CVarChangeCallback)
-cvars.AddChangeCallback("ace_debris_lifetime", ACE_CVarChangeCallback)
-cvars.AddChangeCallback("ace_debris_children", ACE_CVarChangeCallback)
-cvars.AddChangeCallback("ace_explosions_scaled_he_max", ACE_CVarChangeCallback)
-cvars.AddChangeCallback("ace_explosions_scaled_ents_max", ACE_CVarChangeCallback)
-cvars.AddChangeCallback("ace_legacyrecoil", ACE_CVarChangeCallback)
-cvars.AddChangeCallback("ace_legality_enginesrequirefuel", ACE_CVarChangeCallback)
-cvars.AddChangeCallback("ace_legality_largeenginesneeddriver", ACE_CVarChangeCallback)
-cvars.AddChangeCallback("ace_legality_largeenginethreshold", ACE_CVarChangeCallback)
-cvars.AddChangeCallback("ace_legality_largegunsneedgunner", ACE_CVarChangeCallback)
-cvars.AddChangeCallback("ace_legality_largegunthreshold", ACE_CVarChangeCallback)
-cvars.AddChangeCallback("ace_enable_dp", ACE_CVarChangeCallback)
+cvars.AddChangeCallback("ace_healthmod", ACE.CVarChangeCallback)
+cvars.AddChangeCallback("ace_armormod", ACE.CVarChangeCallback)
+cvars.AddChangeCallback("ace_ammomod", ACE.CVarChangeCallback)
+cvars.AddChangeCallback("ace_spalling", ACE.CVarChangeCallback)
+cvars.AddChangeCallback("ace_spalling_multiplier", ACE.CVarChangeCallback)
+cvars.AddChangeCallback("ace_gunfire", ACE.CVarChangeCallback)
+cvars.AddChangeCallback("ace_debris_lifetime", ACE.CVarChangeCallback)
+cvars.AddChangeCallback("ace_debris_children", ACE.CVarChangeCallback)
+cvars.AddChangeCallback("ace_explosions_scaled_he_max", ACE.CVarChangeCallback)
+cvars.AddChangeCallback("ace_explosions_scaled_ents_max", ACE.CVarChangeCallback)
+cvars.AddChangeCallback("ace_legacyrecoil", ACE.CVarChangeCallback)
+cvars.AddChangeCallback("ace_largeworld_mode", ACE.CVarChangeCallback)
+cvars.AddChangeCallback("ace_legality_enginesrequirefuel", ACE.CVarChangeCallback)
+cvars.AddChangeCallback("ace_legality_largeenginesneeddriver", ACE.CVarChangeCallback)
+cvars.AddChangeCallback("ace_legality_largeenginethreshold", ACE.CVarChangeCallback)
+cvars.AddChangeCallback("ace_legality_largegunsneedgunner", ACE.CVarChangeCallback)
+cvars.AddChangeCallback("ace_legality_largegunthreshold", ACE.CVarChangeCallback)
+cvars.AddChangeCallback("ace_enable_dp", ACE.CVarChangeCallback)
 
 -- Apply archived/server convars at startup so values persist across restarts and reconnects.
 local startupSync = {
@@ -439,6 +430,7 @@ local startupSync = {
     "ace_explosions_scaled_he_max",
     "ace_explosions_scaled_ents_max",
     "ace_legacyrecoil",
+    "ace_largeworld_mode",
     "ace_legality_enginesrequirefuel",
     "ace_legality_largeenginesneeddriver",
     "ace_legality_largeenginethreshold",
@@ -454,6 +446,12 @@ for _, name in ipairs(startupSync) do
     end
 end
 
+hook.Add("InitPostEntity", "ACE.UpdateLargeWorldState", function()
+    ACE.UpdateLargeWorldState()
+end)
+
+ACE.UpdateLargeWorldState()
+
 elseif CLIENT then
 ---------------------------------- Clientside Convars ----------------------------------
 
@@ -463,6 +461,31 @@ elseif CLIENT then
     CreateClientConVar( "ace_tinnitus", 1, true, false, "Allows the ear tinnitus effect to be applied when an explosive was detonated too close to your position, improving the inmersion during combat.", 0, 1 )
     CreateClientConVar( "ace_sound_volume", 100, true, false, "Adjusts the volume of explosions and gunshots.", 0, 100 )
 
+end
+
+-- ACF extensions are discovered while ACE's shared loader is running, before
+-- the complete legacy bridge below is installed. Give those files the same
+-- live ACF-to-ACE view that master exposed at that point in startup.
+if not file.Exists("autorun/acf_loader.lua", "LUA")
+and (ACF == nil or rawget(ACF, "__ACECompatibilityView")) then
+    ACF = ACF or {}
+
+    if not rawget(ACF, "__ACECompatibilityView") then
+        setmetatable(ACF, { __index = ACE })
+        rawset(ACF, "__ACECompatibilityView", true)
+    end
+
+    local function InstallRegistration(Name, Target)
+        if rawget(_G, Name) ~= nil then return end
+
+        rawset(_G, Name, function(...) return ACE[Target](...) end)
+    end
+
+    InstallRegistration("ACF_DefineEngine", "DefineEngine")
+    InstallRegistration("ACF_DefineGearbox", "DefineGearbox")
+    InstallRegistration("ACF_DefineFuelTankSize", "DefineFuelTankSize")
+    InstallRegistration("ACE_DefineMine", "DefineMine")
+    InstallRegistration("ACE_DefineGunFireSound", "DefineGunFireSound")
 end
 
 
@@ -476,52 +499,62 @@ else
     AddCSLuaFile("autorun/translation/ace_translationpacks.lua")
 end
 
-include("acf/shared/sh_ace_particles.lua")
-include("acf/shared/sh_ace_sound_loader.lua")
+include("ace/shared/sh_ace_particles.lua")
+include("ace/shared/sh_ace_sound_loader.lua")
 include("autorun/acf_missile/folder.lua")
-include("acf/shared/sh_ace_functions.lua")
-include("acf/shared/sh_ace_loader.lua")
-AddCSLuaFile("acf/shared/sh_ace_scalable.lua")
-include("acf/shared/sh_ace_scalable.lua")
-include("acf/shared/sh_ace_concommands.lua")
-include("acf/shared/sh_acfm_roundinject.lua")
-include("acf/shared/compatibility/cppiCompatibility.lua")
-include("acf/shared/sh_crewseat_base.lua")
-AddCSLuaFile("acf/shared/sh_crewseat_base.lua")
-AddCSLuaFile("acf/shared/compatibility/cppiCompatibility.lua")
+include("ace/shared/sh_ace_functions.lua")
+include("ace/shared/sh_ace_gunpack.lua")
+include("ace/shared/sh_ace_loader.lua")
+AddCSLuaFile("ace/shared/ace_legacy_gun_aliases.lua")
+include("ace/shared/ace_legacy_gun_aliases.lua")
+AddCSLuaFile("ace/shared/sh_ace_scalable.lua")
+include("ace/shared/sh_ace_scalable.lua")
+include("ace/shared/sh_ace_concommands.lua")
+include("ace/shared/sh_acfm_roundinject.lua")
+include("ace/shared/compatibility/acf3_gunpack.lua")
+include("ace/shared/compatibility/cppiCompatibility.lua")
+include("ace/shared/sh_crewseat_base.lua")
+AddCSLuaFile("ace/shared/sh_crewseat_base.lua")
+AddCSLuaFile("ace/shared/compatibility/cppiCompatibility.lua")
+include("ace/shared/sh_ace_wearables.lua")
 
 if SERVER then
 
-    include("acf/shared/sv_ace_networking.lua")
-    include("acf/server/sv_acfbase.lua")
-    include("acf/server/sv_acfdamage.lua")
-    include("acf/server/sv_acfballistics.lua")
-    include("acf/server/sv_contraption.lua")
-    include("acf/server/sv_heat.lua")
-    include("acf/server/sv_crewseat_base.lua")
-    include("acf/server/sv_legality.lua")
-    include("acf/server/sv_acfpermission.lua")
-    include("acf/server/sv_contraptionlegality.lua")
-    include("acf/server/sv_adminsettings.lua")
-    AddCSLuaFile("acf/client/cl_acfballistics.lua")
-    AddCSLuaFile("acf/client/cl_acemenu_gui.lua")
-    AddCSLuaFile("acf/client/cl_acfrender.lua")
-    AddCSLuaFile("acf/client/cl_soundbase.lua")
+    include("ace/shared/sv_ace_networking.lua")
+    include("ace/server/sv_acfbase.lua")
+    include("ace/server/sv_ace_squishy_damage.lua")
+    include("ace/server/sv_acfdamage.lua")
+    include("ace/server/sv_acfballistics.lua")
+    include("ace/server/sv_contraption.lua")
+    include("ace/server/sv_heat.lua")
+    include("ace/server/sv_crewseat_base.lua")
+    include("ace/server/sv_legality.lua")
+    include("ace/server/sv_acfpermission.lua")
+    include("ace/server/sv_contraptionlegality.lua")
+    include("ace/server/sv_adminsettings.lua")
+    AddCSLuaFile("ace/client/cl_acfballistics.lua")
+    AddCSLuaFile("ace/client/cl_acemenu_gui.lua")
+    AddCSLuaFile("ace/client/cl_acfrender.lua")
+    AddCSLuaFile("ace/client/cl_soundbase.lua")
+    AddCSLuaFile("ace/client/cl_ace_decals.lua")
 
-    AddCSLuaFile("acf/client/cl_acemenu_missileui.lua")
+    AddCSLuaFile("ace/client/cl_acemenu_missileui.lua")
 
-    AddCSLuaFile("acf/client/cl_acfpermission.lua")
-    AddCSLuaFile("acf/client/gui/cl_acfsetpermission.lua")
+    AddCSLuaFile("ace/client/cl_acfpermission.lua")
+    AddCSLuaFile("ace/client/gui/cl_acfsetpermission.lua")
+    AddCSLuaFile("ace/client/gui/cl_ace_graph.lua")
 
 
 elseif CLIENT then
 
-    include("acf/client/cl_acfballistics.lua")
-    include("acf/client/cl_acfrender.lua")
-    include("acf/client/cl_soundbase.lua")
+    include("ace/client/cl_acfballistics.lua")
+    include("ace/client/cl_acfrender.lua")
+    include("ace/client/cl_soundbase.lua")
+    include("ace/client/cl_ace_decals.lua")
 
-    include("acf/client/cl_acfpermission.lua")
-    include("acf/client/gui/cl_acfsetpermission.lua")
+    include("ace/client/cl_acfpermission.lua")
+    include("ace/client/gui/cl_acfsetpermission.lua")
+    include("ace/client/gui/cl_ace_graph.lua")
 
     CreateClientConVar("ace_mobility_rope_links", "1", true, true)
 
@@ -532,14 +565,14 @@ end
     RoundType Loader
 ]]----------------------------------------
 
-include("acf/shared/rounds/ace_roundfunctions.lua")
+include("ace/shared/rounds/ace_roundfunctions.lua")
 
-include("acf/shared/rounds/roundap.lua")
-include("acf/shared/rounds/roundhe.lua")
-include("acf/shared/rounds/roundfl.lua")
-include("acf/shared/rounds/roundhp.lua")
-include("acf/shared/rounds/roundsmoke.lua")
-include("acf/shared/rounds/roundrefill.lua")
+include("ace/shared/rounds/roundap.lua")
+include("ace/shared/rounds/roundhe.lua")
+include("ace/shared/rounds/roundfl.lua")
+include("ace/shared/rounds/roundhp.lua")
+include("ace/shared/rounds/roundsmoke.lua")
+include("ace/shared/rounds/roundrefill.lua")
 
 
 --interwar period
@@ -549,28 +582,28 @@ include("acf/shared/rounds/roundrefill.lua")
 --A surprising amount of things were made during WW2
 if ACE.Year > 1939 then
 
-    include("acf/shared/rounds/roundhesh.lua")
-    include("acf/shared/rounds/roundheat.lua")
-    include("acf/shared/rounds/roundaphe.lua")
-    include("acf/shared/rounds/roundhvap.lua")
+    include("ace/shared/rounds/roundhesh.lua")
+    include("ace/shared/rounds/roundheat.lua")
+    include("ace/shared/rounds/roundaphe.lua")
+    include("ace/shared/rounds/roundhvap.lua")
 
 end
 --Cold war
 if ACE.Year > 1960 then
 
-    include("acf/shared/rounds/roundapds.lua")
-    include("acf/shared/rounds/roundapfsds.lua")
-    include("acf/shared/rounds/roundheatfs.lua")
-    include("acf/shared/rounds/roundhefs.lua")
-    include("acf/shared/rounds/roundflare.lua")
-    include("acf/shared/rounds/roundglgm.lua")
+    include("ace/shared/rounds/roundapds.lua")
+    include("ace/shared/rounds/roundapfsds.lua")
+    include("ace/shared/rounds/roundheatfs.lua")
+    include("ace/shared/rounds/roundhefs.lua")
+    include("ace/shared/rounds/roundflare.lua")
+    include("ace/shared/rounds/roundglgm.lua")
 
 end
 --almost finishing cold war
 if ACE.Year > 1989 then
 
-    include("acf/shared/rounds/roundtheat.lua")
-    include("acf/shared/rounds/roundtheatfs.lua")
+    include("ace/shared/rounds/roundtheat.lua")
+    include("ace/shared/rounds/roundtheatfs.lua")
 
 end
 
@@ -611,7 +644,7 @@ end )
 
 if SERVER then
 
-    function ACE_SendDPStatus()
+    function ACE.SendDPStatus()
 
         local Cvar = GetConVar("ace_enable_dp"):GetInt()
         local bool = tobool(Cvar)
@@ -622,7 +655,7 @@ if SERVER then
 
     end
 
-    function ACE_SendNotify( ply, success, msg )
+    function ACE.SendNotify( ply, success, msg )
         net.Start( "ACE_Notify" )
         net.WriteBit( success )
         net.WriteString( msg or "" )
@@ -644,8 +677,8 @@ do
     local function OnInitialSpawn( ply )
         local Table = {}
         for _, v in pairs( ents.GetAll() ) do
-            if v.ACF and v.ACF.PrHealth then
-                table.insert(Table,{ID = v:EntIndex(), Health = v.ACF.Health, v.ACF.MaxHealth})
+            if v.ACE and v.ACE.PrHealth then
+                table.insert(Table,{ID = v:EntIndex(), Health = v.ACE.Health, v.ACE.MaxHealth})
             end
         end
         if Table ~= {} then
@@ -684,41 +717,63 @@ end
 
 cleanup.Register( "aceexplosives" )
 
--- The deferred E2 and Starfall adapters still use the dotted ACE table API.
--- Keep that adapter surface on ACE without reintroducing ACF-owned globals.
-ACE.GetMaterialData = ACE_GetMaterialData
-ACE.CheckRound = ACE_CheckRound
-ACE.HeatFromGun = ACE_HeatFromGun
-ACE.HeatFromEngine = ACE_HeatFromEngine
-ACE.MarkArmorDirty = ACE_MarkArmorDirty
-
--- The unchanged adapters still call these legacy global entry points. Preserve
--- an independently loaded ACF implementation, otherwise route them to ACE.
---
--- Note: ACF_DefineEngine/DefineGearbox/DefineFuelTankSize are installed
--- earlier, from within sh_ace_loader.lua, before its folder-scan loop
--- include()'s third-party content packs that may call those names directly.
--- See the ACE_InstallLegacyGlobal calls there.
-if ACECompatibilityView then
-    local LegacyGlobals = {
-        ACF_CalcArmor = ACE_CalcArmor,
-        ACF_Check = ACE_Check,
-        ACF_CheckClips = ACE_CheckClips,
-        ACF_GetHitAngle = ACE_GetHitAngle,
-        ACF_GetLinkedWheels = ACE_GetLinkedWheels,
-        ACF_SendNotify = ACE_SendNotify,
-        ACF_GetPhysicalParent = ACE_GetPhysicalParent,
-        ACF_Kinetic = ACE_Kinetic,
-        ACF_MuzzleVelocity = ACE_MuzzleVelocity,
-        ACF_HE = ACE_HE
-    }
-
-    for name, implementation in pairs(LegacyGlobals) do
-        ACE_InstallLegacyGlobal(name, implementation)
-    end
-end
-
 AddCSLuaFile("autorun/acf_missile/folder.lua")
 include("autorun/acf_missile/folder.lua")
+
+-- Keep legacy calculation symbols available to external ACE weapon packs such
+-- as Weapons+, but only when ACE owns the ACF namespace. Never mask a real ACF
+-- installation or copy values, so the view follows live ACE configuration.
+if not file.Exists("autorun/acf_loader.lua", "LUA")
+and (ACF == nil or rawget(ACF, "__ACECompatibilityView")) then
+    ACF = ACF or {}
+
+    if not rawget(ACF, "__ACECompatibilityView") then
+        local Meta = getmetatable(ACF) or {}
+        local PreviousIndex = Meta.__index
+
+        Meta.__index = function(Table, Key)
+            if type(PreviousIndex) == "function" then
+                local Value = PreviousIndex(Table, Key)
+                if Value ~= nil then return Value end
+            elseif type(PreviousIndex) == "table" and PreviousIndex[Key] ~= nil then
+                return PreviousIndex[Key]
+            end
+
+            return ACE[Key]
+        end
+
+        setmetatable(ACF, Meta)
+        rawset(ACF, "__ACECompatibilityView", true)
+    end
+
+    local LegacyGlobals = {
+        { name = "ACF_GetPhysicalParent", target = "GetPhysicalParent" },
+        { name = "ACF_Kinetic", target = "Kinetic" },
+        { name = "ACF_MuzzleVelocity", target = "MuzzleVelocity" },
+        { name = "ACF_HE", target = "HE" },
+        { name = "ACE_CalculateHERadius", target = "CalculateHERadius" },
+        { name = "ACE_InfraredHeatFromProp", target = "InfraredHeatFromProp" },
+        { name = "ACE_SendNotification", target = "SendNotification" },
+        { name = "ACE_DefineMine", target = "DefineMine" },
+        { name = "ACE_DefineGunFireSound", target = "DefineGunFireSound" },
+        { name = "GenerateMissile", target = "GenerateMissile" }
+    }
+
+    local function LegacyForwarder(Target)
+        return function(...)
+            local Implementation = ACE[Target]
+            if type(Implementation) ~= "function" then
+                error("ACE legacy compatibility target is unavailable: " .. Target, 2)
+            end
+            return Implementation(...)
+        end
+    end
+
+    for _, Legacy in ipairs(LegacyGlobals) do
+        if rawget(_G, Legacy.name) == nil then
+            rawset(_G, Legacy.name, LegacyForwarder(Legacy.target))
+        end
+    end
+end
 
 print("[ACE | INFO]- Done!")

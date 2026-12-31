@@ -1,5 +1,6 @@
 SWEP.PrintName = "P90"
 SWEP.Base = "weapon_ace_base"
+SWEP.NPCMaxRange = 2500
 SWEP.Category = "ACE Weapons"
 SWEP.SubCategory = "Submachine Guns"
 SWEP.Purpose = "Rush B"
@@ -89,7 +90,7 @@ function SWEP:InitBulletData()
 				self.BulletData.DragCoef  = ((self.BulletData.FrArea / 10000) / self.BulletData.ProjMass)
 	--self.BulletData.DragCoef = 0.0025 --Alternatively manually set it
 	--Don't touch below here
-	self.BulletData.MuzzleVel = ACE_MuzzleVelocity(self.BulletData.PropMass, self.BulletData.ProjMass, self.BulletData.Caliber)
+	self.BulletData.MuzzleVel = ACE.MuzzleVelocity(self.BulletData.PropMass, self.BulletData.ProjMass, self.BulletData.Caliber)
 	self.BulletData.ShovePower = 0.2
 	self.BulletData.KETransfert = 0.3
 	self.BulletData.PenArea = self.BulletData.FrArea ^ ACE.PenAreaMod * 2

@@ -23,7 +23,7 @@ function SWEP:ACEFireBullet(Position, Direction)
 
 	local ShooterEnt = self:GetParent()
 
-	if ShooterEnt:IsPlayer() then
+	if ShooterEnt:IsPlayer() or ShooterEnt:IsNPC() then
 		self.BulletData.Owner = ShooterEnt
 	else
 		self.BulletData.Owner = ShooterEnt:CPPIGetOwner() or ShooterEnt:GetOwner() or ShooterEnt
@@ -36,7 +36,14 @@ function SWEP:ACEFireBullet(Position, Direction)
 		self:BeforeFire()
 	end
 
-	ACE_CreateBullet(self.BulletData)
+	--- Fires when an ACE SWEP shoots, before the bullet is created.
+	-- @tparam Weapon wep The ACE SWEP that fired.
+	-- @tparam Entity owner The player or NPC holding the weapon.
+	-- @tparam table bulletData The bullet data. Pos is the start position and Flight the velocity vector.
+	-- @realm server
+	hook.Run("ACE_SWEPFired", self, ShooterEnt, self.BulletData)
+
+	ACE.CreateBullet(self.BulletData)
 end
 
 local nosplode = {
@@ -81,7 +88,7 @@ function SWEP:DoAmmoStatDisplay()
 	local sendInfo = string.format("%smm %s ammo: %im/s speed", tostring(bdata.Caliber * 10), roundType, self.ThrowVel or bdata.MuzzleVel)
 
 	if not nopen[bdata.Type] then
-		local Energy = ACE_Kinetic(bdata.MuzzleVel * 39.37, bdata.ProjMass, bdata.LimitVel)
+		local Energy = ACE.Kinetic(bdata.MuzzleVel * 39.37, bdata.ProjMass, bdata.LimitVel)
 		local MaxPen = (Energy.Penetration / bdata.PenArea) * ACE.KEtoRHA
 		sendInfo = sendInfo .. string.format(", %.1fmm pen", MaxPen)
 	end
@@ -92,7 +99,7 @@ function SWEP:DoAmmoStatDisplay()
 
 	if heat[bdata.Type] then
 		sendInfo = sendInfo .. string.format(", %.1fm blast", bdata.BoomFillerMass ^ 0.33 * 8)
-		local Energy = ACE_Kinetic(bdata.SlugMV * 39.37, bdata.SlugMass, 999999)
+		local Energy = ACE.Kinetic(bdata.SlugMV * 39.37, bdata.SlugMass, 999999)
 		local MaxPen = (Energy.Penetration / bdata.SlugPenArea) * ACE.KEtoRHA
 		sendInfo = sendInfo .. string.format(", %.1fmm pen", MaxPen)
 	end
@@ -100,16 +107,17 @@ function SWEP:DoAmmoStatDisplay()
 	if heatt[bdata.Type] then
 		sendInfo = sendInfo .. string.format(", %.1fm blast", bdata.BoomFillerMass ^ 0.33 * 8)
 
-		local Energy = ACE_Kinetic(bdata.SlugMV * 39.37, bdata.SlugMass, 999999)
+		local Energy = ACE.Kinetic(bdata.SlugMV * 39.37, bdata.SlugMass, 999999)
 		local MaxPen = (Energy.Penetration / bdata.SlugPenArea) * ACE.KEtoRHA
 		sendInfo = sendInfo .. string.format(", (1)%.1fmm pen", MaxPen)
 
-		Energy = ACE_Kinetic(bdata.SlugMV2 * 39.37, bdata.SlugMass2, 999999)
+		Energy = ACE.Kinetic(bdata.SlugMV2 * 39.37, bdata.SlugMass2, 999999)
 		MaxPen = (Energy.Penetration / bdata.SlugPenArea2) * ACE.KEtoRHA
 		sendInfo = sendInfo .. string.format(", (2)%.1fmm pen", MaxPen)
 	end
 
-	ACE_SendNotification(self:GetOwner(), sendInfo, 10)
+	local Owner = self:GetOwner()
+	if IsValid(Owner) and Owner:IsPlayer() then ACE.SendNotification(Owner, sendInfo, 10) end
 end
 
 function SWEP:Equip()
@@ -121,7 +129,10 @@ function SWEP:Equip()
 
 	local owner = self:GetOwner()
 	if not owner:IsPlayer() then
-		owner:SetMaxLookDistance( 10000 )
+		owner:SetMaxLookDistance( self.NPCLookDistance or 10000 )
+		-- The engine stops an NPC firing past this weapon field, which defaults far
+		-- shorter than ACE weapons reach.
+		self:SetSaveValue( "m_fMaxRange1", self.NPCMaxRange or 4000 )
 	end
 end
 
@@ -157,11 +168,13 @@ end
 function SWEP:Deploy()
 	local owner = self:GetOwner()
 
-	self.NormalPlayerWalkSpeed = owner:GetWalkSpeed()
-	self.NormalPlayerRunSpeed = owner:GetRunSpeed()
+	if owner:IsPlayer() then
+		self.NormalPlayerWalkSpeed = owner:GetWalkSpeed()
+		self.NormalPlayerRunSpeed = owner:GetRunSpeed()
 
-	owner:SetWalkSpeed( self.NormalPlayerWalkSpeed * self.CarrySpeedMul )
-	owner:SetRunSpeed( self.NormalPlayerRunSpeed * self.CarrySpeedMul * 0.8)
+		owner:SetWalkSpeed( self.NormalPlayerWalkSpeed * self.CarrySpeedMul )
+		owner:SetRunSpeed( self.NormalPlayerRunSpeed * self.CarrySpeedMul * 0.8)
+	end
 	self:SetNextPrimaryFire( CurTime() + self.DeployDelay )
 	self:Think()
 	self:DoAmmoStatDisplay()

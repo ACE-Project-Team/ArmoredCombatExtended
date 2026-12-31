@@ -36,18 +36,6 @@ local function PerformDecalTrace( Effect )
 	return util.TraceLine( Tr )
 end
 
-local function PerformBulletEffect( Effect )
-	local BulletEffect = {}
-	BulletEffect.Num       = 1
-	BulletEffect.Src       = Effect.Origin - Effect.DirVec
-	BulletEffect.Dir       = Effect.DirVec
-	BulletEffect.Spread    = Vector(0,0,0)
-	BulletEffect.Tracer    = 0
-	BulletEffect.Force     = 0
-	BulletEffect.Damage    = 0
-	LocalPlayer():FireBullets(BulletEffect)
-end
-
 function EFFECT:Init( data )
 
 	self.AmmoCrate   = data:GetEntity() 		-- The ammo crate Entity of this round.
@@ -82,7 +70,7 @@ function EFFECT:Init( data )
 
 		if SurfaceTr.HitNonWorld then --Overide with ACE prop material
 			local TEnt = SurfaceTr.Entity
-			if TEnt:IsPlayer() or TEnt:IsNPC() then --Super disgusting. Get rid of this ASAP.
+			if TEnt:IsPlayer() or TEnt:IsNPC() or TEnt:IsRagdoll() then --Super disgusting. Get rid of this ASAP.
 				MatVal = "Flesh"
 			else
 				MatVal = "Metal"
@@ -90,7 +78,7 @@ function EFFECT:Init( data )
 			--self.HitNorm = -self.HitNorm
 			--self.DirVec = -self.DirVec
 			--local TEnt = SurfaceTr.Entity
-			--I guess the material is serverside only ATM? TEnt.ACF.Material doesn't return anything valid.
+			--I guess the material is serverside only ATM? TEnt.ACE.Material doesn't return anything valid.
 			--TODO: Add clienside way to get ACF Material
 		end
 
@@ -123,11 +111,19 @@ function EFFECT:Init( data )
 			--DecalMat = "Impact.Glass"
 		elseif  MatVal == "Flesh"  then
 			self:Flesh( Color( 100,0,0, 150 ) )
+			DecalMat = ACE.GetBloodDecal( SurfaceTr.Entity )
 		else
 			self:Dust( SMKColor )
 		end
 
-		util.Decal(DecalMat, SurfaceTr.StartPos, self.Origin + self.DirVec * 10 )
+		local Key = MatVal ~= "Flesh" and ACE.GetDamageDecal( self.Id, false, nil, MatVal )
+		if Key then
+			if IsValid( SurfaceTr.Entity ) or SurfaceTr.HitWorld then
+				ACE.PlaceDecal( Key, SurfaceTr.Entity, SurfaceTr.HitPos, SurfaceTr.HitNormal, ACE.DecalCaliber( Key, self.AmmoCrate, self.Caliber / 2 ) )
+			end
+		elseif DecalMat then
+			util.Decal(DecalMat, SurfaceTr.StartPos, self.Origin + self.DirVec * 10 )
+		end
 		ACE.SBulletImpact( self.Origin, self.Caliber, self.Velocity, SurfaceTr.HitWorld, MatVal )
 
 	end
@@ -144,7 +140,6 @@ function EFFECT:Init( data )
 		end
 	end
 
-	PerformBulletEffect( self )
 
 
 	if self.Emitter then self.Emitter:Finish() end

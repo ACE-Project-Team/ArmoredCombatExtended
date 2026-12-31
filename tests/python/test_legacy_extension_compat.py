@@ -3,65 +3,40 @@ import unittest
 
 
 REPO = Path(__file__).resolve().parents[2]
-GLOBALS = REPO / "lua" / "autorun" / "acf_globals.lua"
+LUA = REPO / "lua"
 
 
 class LegacyExtensionCompatibilityTests(unittest.TestCase):
-    def test_legacy_tool_map_is_explicit_and_canonical_tools_are_untouched(self):
-        source = (REPO / "lua" / "autorun" / "ace_legacy_tools.lua").read_text(
-            encoding="utf-8"
-        )
+    def test_external_weapon_compatibility_bridge_is_guarded(self):
+        for name in ("ace_legacy_tools.lua", "ace_legacy_convars.lua"):
+            with self.subTest(name=name):
+                self.assertFalse((LUA / "autorun" / name).exists())
 
-        for old, canonical in (
-            ("acfarmorprop", "acearmorprop"),
-            ("acfchaircam", "acechaircam"),
-            ("acfcopy", "acecopy"),
-            ("acfmenu", "acemenu"),
-            ("acfsound", "acesound"),
+        source = (LUA / "autorun" / "acf_globals.lua").read_text(encoding="utf-8")
+        self.assertIn("__ACECompatibilityView", source)
+        for name in (
+            "ACF_GetPhysicalParent", "ACF_Kinetic", "ACF_MuzzleVelocity", "ACF_HE",
         ):
-            with self.subTest(old=old):
-                self.assertIn(f"{old} = \"{canonical}\"", source)
-        self.assertNotIn('string.StartWith(toolmode, "ace")', source)
-        self.assertNotIn('tool.AddToMenu = false', source)
+            with self.subTest(name=name):
+                self.assertIn(name, source)
 
-    def test_legacy_tool_aliases_do_not_replace_canonical_menu_entries(self):
-        source = (REPO / "lua" / "autorun" / "ace_legacy_tools.lua").read_text(
-            encoding="utf-8"
+    def test_canonical_hook_events_are_used(self):
+        sources = "\n".join(
+            path.read_text(encoding="utf-8", errors="replace")
+            for path in (LUA / "ace").rglob("*.lua")
         )
-
-        self.assertIn('legacyTool.AddToMenu = false', source)
-
-    def test_legacy_menu_localization_matches_canonical_information(self):
-        source = (REPO / "resource" / "localization" / "en" / "armoredcombatextended.properties").read_text(
-            encoding="utf-8"
-        )
-        for suffix in ("name", "desc", "left", "right", "stage1.link", "stage1.unlink", "stage1.multiselect", "stage1.reload", "creationfailed"):
-            with self.subTest(suffix=suffix):
-                canonical = f"tool.acemenu.{suffix}="
-                legacy = f"tool.acfmenu.{suffix}="
-                self.assertIn(canonical, source)
-                self.assertIn(legacy, source)
-
-    def test_ace_weapons_plus_legacy_calculation_bridges_are_guarded(self):
-        source = GLOBALS.read_text(encoding="utf-8")
-        self.assertIn("if ACECompatibilityView then", source)
-        for symbol, implementation in (
-            ("ACF_GetPhysicalParent", "ACE_GetPhysicalParent"),
-            ("ACF_Kinetic", "ACE_Kinetic"),
-            ("ACF_MuzzleVelocity", "ACE_MuzzleVelocity"),
-            ("ACF_HE", "ACE_HE"),
+        self.assertNotIn("RunLegacyHook", sources)
+        for event in (
+            "ACEOnDamage", "ACEOnBulletCreation", "ACEOnBulletRemoved",
+            "ACEOnBulletPenetrated", "ACEOnBulletRicochet", "ACEOnBulletHit",
         ):
-            with self.subTest(symbol=symbol):
-                self.assertIn(f"{symbol} = {implementation}", source)
+            self.assertIn(event, sources)
 
-    def test_legacy_scaled_explosion_effect_name_is_available(self):
-        alias = REPO / "lua" / "effects" / "acf_scaled_explosion" / "init.lua"
-        self.assertEqual(
-            alias.read_text(encoding="utf-8").strip(),
-            '-- Legacy effect name used by ACF-compatible weapon extensions, including ACE Weapons+.\n'
-            '-- The effect implementation remains owned by ACE\'s namespaced effect.\n'
-            'include("effects/ace_scaled_explosion/init.lua")',
-        )
+    def test_ace_table_installs_only_the_guarded_acf_fallback(self):
+        source = (LUA / "autorun" / "acf_globals.lua").read_text(encoding="utf-8")
+        self.assertNotIn('rawget(_G, "ACE_"', source)
+        self.assertIn("setmetatable(ACF", source)
+        self.assertIn('file.Exists("autorun/acf_loader.lua", "LUA")', source)
 
 
 if __name__ == "__main__":

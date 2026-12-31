@@ -1,5 +1,6 @@
 SWEP.PrintName = "M249 SAW"
 SWEP.Base = "weapon_ace_base"
+SWEP.NPCMaxRange = 5000
 SWEP.Category = "ACE Weapons"
 SWEP.SubCategory = "LMGs"
 SWEP.Purpose = "SUPPRESSING FIIIIRRRRREEEEE!!!!!! BRATATAT"
@@ -90,7 +91,7 @@ function SWEP:InitBulletData()
 	--self.BulletData.DragCoef = 0.0075  --Manually set drag coefficient
 	self.BulletData.DragCoef  = ((self.BulletData.FrArea / 10000) / self.BulletData.ProjMass) / 5
 	--Don't touch below here
-	self.BulletData.MuzzleVel = ACE_MuzzleVelocity(self.BulletData.PropMass, self.BulletData.ProjMass, self.BulletData.Caliber)
+	self.BulletData.MuzzleVel = ACE.MuzzleVelocity(self.BulletData.PropMass, self.BulletData.ProjMass, self.BulletData.Caliber)
 	self.BulletData.ShovePower = 0.2
 	self.BulletData.KETransfert = 0.3
 	self.BulletData.PenArea = self.BulletData.FrArea ^ ACE.PenAreaMod * 2

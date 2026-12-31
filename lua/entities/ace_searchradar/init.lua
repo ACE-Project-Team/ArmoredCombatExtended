@@ -51,7 +51,7 @@ function ENT:Initialize()
 		IsJammed        = 0,
 		JamDirection    = vector_origin
 	}
-	self:SetActive(ACE_GetDefaultActiveInputState(self))
+	self:SetActive(ACE.GetDefaultActiveInputState(self))
 
 	--print(self.Class)
 end
@@ -62,7 +62,7 @@ local function SetConeParameters( Radar )
 
 end
 
-function ACE_MakeSearchRadar(Owner, Pos, Angle, Id)
+function ACE.MakeSearchRadar(Owner, Pos, Angle, Id)
 
 	if not Owner:CheckLimit("_ace_missileradar") then return false end
 
@@ -83,7 +83,8 @@ function ACE_MakeSearchRadar(Owner, Pos, Angle, Id)
 	Radar.ACFName  = radar.name
 	Radar.ICone    = radar.viewcone	--Note: intentional. --Recorded initial cone
 	Radar.Cone     = Radar.ICone
-	Radar.MaxRange = radar.maxrange or math.huge	--Defines max search range of radar. Here as needed.
+	Radar.MaxRange = ACE.GetLargeWorldValue(radar, "maxrange") or math.huge	--Defines max search range of radar. Here as needed.
+	Radar.MissileMaxRange = ACE.GetLargeWorldValue(radar, "missilemaxrange") or Radar.MaxRange
 	Radar.PowerID     = radar.powerid
 	Radar.AnimationRate     = radar.animspeed
 	Radar.ACEPoints		= radar.acepoints or 0.9
@@ -91,7 +92,8 @@ function ACE_MakeSearchRadar(Owner, Pos, Angle, Id)
 	Radar.InaccuracyMul          = (0.035 * (Radar.ICone / 15) ^ 2) * 0.2
 	Radar.DPLRFAC                = 65 - (Radar.ICone / 2)
 
-	Radar.Burnthrough = radar.burnthrough
+	Radar.Burnthrough = ACE.GetLargeWorldValue(radar, "burnthrough")
+	Radar.RadarInaccuracy = ACE.GetLargeWorldValue(radar, "inaccuracy") or 0.02
 
 	SetConeParameters( Radar )
 
@@ -103,7 +105,7 @@ function ACE_MakeSearchRadar(Owner, Pos, Angle, Id)
 	Radar:CPPISetOwner(Owner)
 
 	Radar:SetModelEasy(radar.model)
-	Radar:SetActive(ACE_GetDefaultActiveInputState(Radar), true)
+	Radar:SetActive(ACE.GetDefaultActiveInputState(Radar), true)
 
 	Radar:SetNWString( "WireName", Radar.ACFName )
 
@@ -116,7 +118,7 @@ function ACE_MakeSearchRadar(Owner, Pos, Angle, Id)
 
 end
 list.Set( "ACFCvars", "ace_searchradar", {"id"} )
-duplicator.RegisterEntityClass("ace_searchradar", ACE_MakeSearchRadar, "Pos", "Angle", "Id" )
+duplicator.RegisterEntityClass("ace_searchradar", ACE.MakeSearchRadar, "Pos", "Angle", "Id" )
 
 function ENT:SetModelEasy(mdl)
 
@@ -138,9 +140,9 @@ end
 
 function ENT:TriggerInput( inp, value )
 	if inp == "Active" then
-		self:SetActive(ACE_GetDefaultActiveInputState(self, value))
+		self:SetActive(ACE.GetDefaultActiveInputState(self, value))
 
-		if ACE_IsDefaultActiveInputWired(self) then
+		if ACE.IsDefaultActiveInputWired(self) then
 			local curTime = CurTime()
 			self.LastThink = ACE.CurTime
 			self:NextThink(curTime + 3) --Radar takes a moment to power up. Used to prevent radar flickering to avoid ECM.
@@ -274,10 +276,10 @@ function ENT:Think()
 
 	if ACE.CurTime > self.NextLegalCheck then
 
-		self.Legal, self.LegalIssues = ACE_CheckLegal(self, self.Model, math.Round(self.Weight, 2), nil, true, true)
+		self.Legal, self.LegalIssues = ACE.CheckLegal(self, self.Model, math.Round(self.Weight, 2), nil, true, true)
 		self.NextLegalCheck = ACE.Legal.NextCheck(self.legal)
 
-		local shouldBeActive = ACE_GetDefaultActiveInputState(self)
+		local shouldBeActive = ACE.GetDefaultActiveInputState(self)
 
 		if self.Active ~= shouldBeActive then
 			self:SetActive(shouldBeActive)
@@ -311,9 +313,9 @@ function ENT:Think()
 		GCTraceData.maxs = Vector(ConeClutterSize, ConeClutterSize, ConeClutterSize)
 
 		--Inaccuracy of radar per meter of range.
-		local BaseRadInaccuracy = 0.02 * 39.37 --0.02 meters per every meter. 8 meters @ 400m. 16 meters @ 100m.
+		local BaseRadInaccuracy = self.RadarInaccuracy * 39.37
 
-		local CounterMeasures = ACE_Missile_GetFlaresInCone(SelfPos, SelfForward, self.Cone * 2)
+		local CounterMeasures = ACE.Missile_GetFlaresInCone(SelfPos, SelfForward, self.Cone * 2)
 		local CMCount = table.Count(CounterMeasures)
 
 		for Contraption in pairs(CFW.Contraptions) do
@@ -406,8 +408,8 @@ function ENT:Think()
 
 				OutputPosition = BasePos + BaseInaccuracy
 
-				local ContraptionIndex = ACE_GetContraptionIndex(Contraption)
-				local InsertionIndex = ACE_GetBinaryInsertIndex(Distances, BaseDistance)
+				local ContraptionIndex = ACE.GetContraptionIndex(Contraption)
+				local InsertionIndex = ACE.GetBinaryInsertIndex(Distances, BaseDistance)
 
 
 				tableInsert(Owners, InsertionIndex, Owner:Nick())
@@ -430,7 +432,7 @@ function ENT:Think()
 					local Owner = Missile:CPPIGetOwner()
 					MissileDistance = MissileDistance / 39.3701 --Used to normalize vector. Convert to meters for other calcs
 
-					if MissileDistance > self.MaxRange then continue end --Exceeded max range of radar
+					if MissileDistance > self.MissileMaxRange then continue end --Exceeded max range of radar
 
 					LOSTraceData.start = SelfPos
 					LOSTraceData.endpos = MissilePos
@@ -446,7 +448,7 @@ function ENT:Think()
 					--Entity is within radar cone, has a valid owner, and is not terrain obscured
 					if not ((absang.y < self.Cone / 4) and IsValid(Owner) and not TraceHull(LOSTraceData).Hit) or not BurnThrough then continue end
 
-					local InsertionIndex = ACE_GetBinaryInsertIndex(Distances, MissileDistance)
+					local InsertionIndex = ACE.GetBinaryInsertIndex(Distances, MissileDistance)
 
 					tableInsert(Owners, InsertionIndex, Owner:Nick())
 					tableInsert(Distances, InsertionIndex, MissileDistance) --If this becomes too intensive the SRC and TRK radar can be rewritten to use sqrt distance. Biggest issue will be refactoring inaccuracy.

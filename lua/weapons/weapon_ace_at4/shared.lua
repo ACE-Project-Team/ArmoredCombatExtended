@@ -1,5 +1,6 @@
 SWEP.PrintName = "AT-4"
 SWEP.Base = "weapon_ace_base"
+SWEP.NPCMaxRange = 3000
 SWEP.Category = "ACE Weapons"
 SWEP.SubCategory = "Special"
 SWEP.Purpose = "Clear Backblast!"
@@ -107,7 +108,7 @@ function SWEP:InitBulletData()
 	self.BulletData.BoomFillerMass = self.BulletData.FillerMass
 	--print(self.BulletData.SlugDragCoef)
 	--Don't touch below here
-	self.BulletData.MuzzleVel = ACE_MuzzleVelocity(self.BulletData.PropMass, self.BulletData.ProjMass, self.BulletData.Caliber)
+	self.BulletData.MuzzleVel = ACE.MuzzleVelocity(self.BulletData.PropMass, self.BulletData.ProjMass, self.BulletData.Caliber)
 	self.BulletData.ShovePower = 0.2
 	self.BulletData.KETransfert = 0.3
 	self.BulletData.PenArea = self.BulletData.FrArea ^ ACE.PenAreaMod
@@ -117,7 +118,7 @@ function SWEP:InitBulletData()
 	self.BulletData.Flight = Vector(0, 0, 0)
 	self.BulletData.BoomPower = self.BulletData.PropMass + self.BulletData.FillerMass
 	--		local SlugEnergy = ACE_Kinetic( self.BulletData.MuzzleVel * 39.37 + self.BulletData.SlugMV * 39.37 , self.BulletData.SlugMass, 999999 )
-	local SlugEnergy = ACE_Kinetic(self.BulletData.MuzzleVel * 39.37 + self.BulletData.SlugMV * 39.37, self.BulletData.SlugMass, 999999)
+	local SlugEnergy = ACE.Kinetic(self.BulletData.MuzzleVel * 39.37 + self.BulletData.SlugMV * 39.37, self.BulletData.SlugMass, 999999)
 	self.BulletData.MaxPen = (SlugEnergy.Penetration / self.BulletData.SlugPenArea) * ACE.KEtoRHA
 	--		print("SlugPen: " .. self.BulletData.MaxPen)
 	--For Fake Crate
@@ -133,6 +134,9 @@ function SWEP:InitBulletData()
 	self.DetonatorAngle = 80
 end
 
+
+SWEP.LaunchSpeed = 234 --Rocket speed off the tube, in m/s
+SWEP.LaunchDrag = 0.003
 
 function SWEP:PrimaryAttack()
 
@@ -153,12 +157,17 @@ function SWEP:PrimaryAttack()
 
 		if SERVER then
 
+			local LaunchDir = owner:GetAimVector()
+			if not owner:IsPlayer() then
+				LaunchDir = self:GetNPCLaunchDir()
+			end
+
 			local MDat = {
 				Owner = owner,
 				Launcher = owner,
 
-				Pos = owner:GetShootPos() + owner:GetAimVector() * 1500,
-				Ang = owner:GetAimVector():Angle(),
+				Pos = owner:GetShootPos() + LaunchDir * 75,
+				Ang = LaunchDir:Angle(),
 
 				Mdl = "models/munitions/round_100mm_mortar_shot.mdl",
 
@@ -166,7 +175,7 @@ function SWEP:PrimaryAttack()
 				FinMul = 0,
 				ThrusterTurnRate = 0,
 
-				InitialVelocity = 234,
+				InitialVelocity = self.LaunchSpeed,
 				Thrust = 0,
 				BurnTime = 5,
 				MotorDelay = 0,
@@ -175,7 +184,7 @@ function SWEP:PrimaryAttack()
 				BoostTime = 0,
 				BoostDelay = 0,
 
-				Drag = 0.003,
+				Drag = self.LaunchDrag,
 				GuidanceName = "Dumb",
 				FuseName = "Contact",
 				HasInertial = false,
@@ -197,7 +206,7 @@ function SWEP:PrimaryAttack()
 			BData.Crate = BData.FakeCrate:EntIndex()
 			--self:DeleteOnRemove(BData.FakeCrate)
 
-			ACE_GenerateMissile(MDat,BData.FakeCrate,BData)
+			ACE.GenerateMissile(MDat,BData.FakeCrate,BData)
 
 		self:EmitSound(self.Primary.Sound)
 		self:SendWeaponAnim(ACT_VM_PRIMARYATTACK)
@@ -211,6 +220,8 @@ function SWEP:PrimaryAttack()
 			else
 				self:TakePrimaryAmmo(1)
 			end
+		else
+			self:TakePrimaryAmmo(1) --NPC owners have no RemoveAmmo, so the clip is the only count
 		end
 
 	end

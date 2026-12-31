@@ -1,5 +1,6 @@
 SWEP.PrintName = "XM25"
 SWEP.Base = "weapon_ace_base"
+SWEP.NPCMaxRange = 3000
 SWEP.Category = "ACE Weapons"
 SWEP.SubCategory = "Special"
 SWEP.Purpose = "Lob HE behind cover"
@@ -110,7 +111,16 @@ function SWEP:SecondaryAttack()
 				local XM25dist = difpos:Length() / 39.37
 				local Xdist = ( difpos * Vector(1,1,0) ):Length() / 39.37
 	--			local Ydist = ( (owner:GetShootPos().z) - RangeTrace.HitPos.z ) / 39.37 --unused
-				local time = (XM25dist + 2.5) / 184.871
+				--Time along the low firing arc, so the airburst does not fall short as the shell lobs at range
+				local Vel = 184.871
+				local Grav = GetConVar("sv_gravity"):GetFloat() / 39.37
+				local Rise = difpos.z / 39.37
+				local Disc = Vel ^ 4 - Grav * (Grav * Xdist ^ 2 + 2 * Rise * Vel ^ 2)
+				local time = 0
+				if Disc >= 0 and Xdist > 0 then
+					local Elevation = math.atan((Vel ^ 2 - math.sqrt(Disc)) / (Grav * Xdist))
+					time = (Xdist + 2.5) / (Vel * math.cos(Elevation))
+				end
 
 				self.FuseDelay = time > 0.07 and time or 0
 				self:SetFuseDelay(self.FuseDelay)
@@ -118,9 +128,12 @@ function SWEP:SecondaryAttack()
 				self:SetPx(Xdist)
 	--			self:SetPy(Ydist) --unused
 				self:SetPg(GetConVar("sv_gravity"):GetInt() * -1)
+			else
+				ACE.SendNotification(owner, "No laser return", 2)
+				return
 			end
 
-			ACE_SendNotification(owner, "Fuse Delay: " .. (self.FuseDelay > 0 and (math.Round(self.FuseDelay * 184.871) .. " m") or "None"), 2)
+			ACE.SendNotification(owner, "Fuse Delay: " .. (self.FuseDelay > 0 and (math.Round(self.FuseDelay * 184.871) .. " m") or "None"), 2)
 			return
 
 	end
@@ -172,7 +185,7 @@ function SWEP:InitBulletData()
 	self.BulletData.DragCoef = 0
 	--		print(self.BulletData.SlugDragCoef)
 	--Don't touch below here
-	self.BulletData.MuzzleVel = ACE_MuzzleVelocity(self.BulletData.PropMass, self.BulletData.ProjMass, self.BulletData.Caliber)
+	self.BulletData.MuzzleVel = ACE.MuzzleVelocity(self.BulletData.PropMass, self.BulletData.ProjMass, self.BulletData.Caliber)
 	self.BulletData.ShovePower = 0.25
 	self.BulletData.KETransfert = 0.1
 	self.BulletData.PenArea = self.BulletData.FrArea ^ ACE.PenAreaMod
@@ -182,7 +195,7 @@ function SWEP:InitBulletData()
 	self.BulletData.Flight = Vector(0, 0, 0)
 	self.BulletData.BoomPower = self.BulletData.PropMass + self.BulletData.FillerMass
 	--		local SlugEnergy = ACE_Kinetic( self.BulletData.MuzzleVel * 39.37 + self.BulletData.SlugMV * 39.37 , self.BulletData.SlugMass, 999999 )
-	local SlugEnergy = ACE_Kinetic(self.BulletData.MuzzleVel * 39.37 + self.BulletData.SlugMV * 39.37, self.BulletData.SlugMass, 999999)
+	local SlugEnergy = ACE.Kinetic(self.BulletData.MuzzleVel * 39.37 + self.BulletData.SlugMV * 39.37, self.BulletData.SlugMass, 999999)
 	self.BulletData.MaxPen = (SlugEnergy.Penetration / self.BulletData.SlugPenArea) * ACE.KEtoRHA
 	--		print("SlugPen: " .. self.BulletData.MaxPen)
 	--For Fake Crate

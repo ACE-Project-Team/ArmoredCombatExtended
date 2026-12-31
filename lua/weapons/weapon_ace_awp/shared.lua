@@ -1,5 +1,6 @@
 SWEP.PrintName = "AWP"
 SWEP.Base = "weapon_ace_base"
+SWEP.NPCMaxRange = 15000
 SWEP.Category = "ACE Weapons"
 SWEP.SubCategory = "Sniper Rifles"
 SWEP.Purpose = "Powerful sniper rifle"
@@ -24,6 +25,7 @@ SWEP.ReloadSound = "Weapon_Pistol.Reload" --Sound other players hear when you re
 
 SWEP.ZoomFOV = 10
 SWEP.HasScope = true --True if the weapon has a sniper-style scope
+SWEP.NPCLookDistance = 20000
 SWEP.ReticuleSize = 10
 
 --Recoil (crosshair movement) settings--
@@ -93,7 +95,7 @@ function SWEP:InitBulletData()
 	--		self.BulletData.DragCoef  = 0 --Alternatively manually set it
 	self.BulletData.DragCoef = (self.BulletData.FrArea / 10000) / self.BulletData.ProjMass / 5
 	--Don't touch below here
-	self.BulletData.MuzzleVel = ACE_MuzzleVelocity(self.BulletData.PropMass, self.BulletData.ProjMass, self.BulletData.Caliber)
+	self.BulletData.MuzzleVel = ACE.MuzzleVelocity(self.BulletData.PropMass, self.BulletData.ProjMass, self.BulletData.Caliber)
 	self.BulletData.ShovePower = 0.2
 	self.BulletData.KETransfert = 0.3
 	self.BulletData.PenArea = self.BulletData.FrArea ^ ACE.PenAreaMod * 4

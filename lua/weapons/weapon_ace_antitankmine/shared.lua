@@ -1,5 +1,6 @@
 AddCSLuaFile("shared.lua")
 SWEP.Base = "weapon_ace_base"
+SWEP.NPCUsable = false --Not offered to NPCs
 
 if CLIENT then
 	SWEP.PrintName		= "Mine-Anti Tank"
@@ -83,7 +84,7 @@ function SWEP:PrimaryAttack()
 		local Pos       = Owner:GetShootPos() + Forward * 32
 		local Angle     = Owner:EyeAngles()
 
-		ACE_CreateMine( "ATL", Pos, Angle, Owner )
+		ACE.CreateMine( "ATL", Pos, Angle, Owner )
 
 	end
 

@@ -7,7 +7,9 @@ TOOL.Command		= nil
 TOOL.ConfigName		= ""
 
 TOOL.ClientConVar[ "type" ] = "gun"
-TOOL.ClientConVar[ "id" ] = "7.62mmMG" --Used by guns and crates (as example)
+TOOL.ClientConVar[ "id" ] = "7.62mmMG" -- base gun/ammo id; legacy ids are fine here, the resolver maps them to their class
+TOOL.ClientConVar[ "guncal" ] = "" -- scalable bore caliber in mm; empty means the id's own default spec
+TOOL.ClientConVar[ "gunlen" ] = "" -- scalable bore length in calibers; empty means the id's own default spec
 
 TOOL.ClientConVar[ "data1" ] = "7.62mmMG"
 TOOL.ClientConVar[ "data2" ] = "AP"
@@ -46,7 +48,7 @@ if CLIENT then
 	--------------------------------------]]
 	function TOOL.BuildCPanel( CPanel )
 
-		local pnldef_ACEmenu = vgui.RegisterFile( "acf/client/cl_acemenu_gui.lua" )
+		local pnldef_ACEmenu = vgui.RegisterFile( "ace/client/cl_acemenu_gui.lua" )
 
 		-- create
 		local DPanel = vgui.CreateFromTable( pnldef_ACEmenu )
@@ -98,11 +100,11 @@ function TOOL:LeftClick( trace )
 		if trace.Entity:GetClass() == entClass and trace.Entity.CanUpdate then
 			table.insert( ArgTable, 1, ply )
 			local success, msg = trace.Entity:Update( ArgTable )
-			ACE_SendNotify( ply, success, msg )
+			ACE.SendNotify( ply, success, msg )
 		else
 			-- Using the Duplicator entity register to find the right factory function
 			local Ent = DupeClass.Func( ply, unpack( ArgTable ) ) --aka function like MakeACF_Ammo
-			if not IsValid(Ent) then ACE_SendNotify(ply, false, "#tool.acemenu.creationfailed") return false end
+			if not IsValid(Ent) then ACE.SendNotify(ply, false, "#tool.acemenu.creationfailed") return false end
 
 			Ent:Activate()
 			Ent:DropToFloor()
@@ -197,7 +199,7 @@ function TOOL:RightClick( trace )
 					if ent ~= selected and validEnt and IsValid(selected) then
 						local success, msg = linkEnts(ent, selected, holdingUse)
 
-						ACE_SendNotify(ply, success, msg)
+						ACE.SendNotify(ply, success, msg)
 					end
 				end
 			end

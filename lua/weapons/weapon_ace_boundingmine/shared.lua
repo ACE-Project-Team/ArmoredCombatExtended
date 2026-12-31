@@ -1,5 +1,6 @@
 AddCSLuaFile("shared.lua")
 SWEP.Base = "weapon_ace_base"
+SWEP.NPCUsable = false --Not offered to NPCs
 
 if CLIENT then
 	SWEP.PrintName		= "Mine-Bounding"
@@ -83,7 +84,7 @@ function SWEP:PrimaryAttack()
 		local Pos       = Owner:GetShootPos() + Forward * 32
 		local Angle     = Owner:EyeAngles()
 
-		ACE_CreateMine( "Bounding-APL", Pos, Angle, Owner )
+		ACE.CreateMine( "Bounding-APL", Pos, Angle, Owner )
 
 	end
 

@@ -43,7 +43,7 @@ ACE.SoundToolSupport = ACE.SoundToolSupport or {
 		ResetSound = function(ent)
 
 			local Class = ent.Class
-			local lookup = GunTable[ent.Id]
+			local lookup = GunTable[ent.Id] or ACE.GunScale.ResolveDef(ent.Id)
 
 			local sound = lookup.sound or GunClasses[Class]["sound"]
 
@@ -248,7 +248,7 @@ local function IsReallyValid(trace, ply)
 
 	local class = trace.Entity:GetClass()
 	if not ACE.SoundToolSupport[class] then
-		ACE_SendNotify( ply, false, "#tool.acesound.unsupported" )
+		ACE.SendNotify( ply, false, "#tool.acesound.unsupported" )
 
 		return false
 	end

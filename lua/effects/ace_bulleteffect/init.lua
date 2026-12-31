@@ -1,6 +1,6 @@
 
 --This is a fully loaded bullet removal
-function ACE_RemoveBulletClient( Bullet, Index )
+function ACE.RemoveBulletClient( Bullet, Index )
 
 	if Bullet then
 		if IsValid(Bullet.Tracer) then Bullet.Tracer:Finish() end
@@ -62,6 +62,7 @@ do
 			--Bullet penetrated, don't remove old effect
 			elseif (Hit == 2) then
 
+				Bullet.PenArmour = data:GetRadius()
 				self.HitPierce = ACE.RoundTypes[Bullet.AmmoType]["pierceeffect"]
 				self:HitPierce( Bullet )
 
@@ -160,7 +161,10 @@ function EFFECT:Think()
 	if self.Alive and Bullet and self.CreateTime > ACE.CurTime-30 then
 
 		--We require this so the tracer is not spawned in middle of the gun (when initially fired)
-		if self.hasTracer and IsValid(Bullet.Tracer) and Bullet.Counter < 4 then Bullet.Counter = Bullet.Counter + 1 end
+		if self.hasTracer and IsValid(Bullet.Tracer) then
+			Bullet.Counter = (Bullet.Counter or 0) + 1
+			if Bullet.Counter > 4 then Bullet.Counter = 4 end
+		end
 
 		return true
 	end
@@ -218,13 +222,18 @@ end
 
 function EFFECT:ApplyMovement( Bullet, Index )
 
+	-- the bullet will never come back to the map.
 	local setPos = Bullet.SimPos
-	if (math.abs(setPos.x) > 16380) or (math.abs(setPos.y) > 16380) or (setPos.z < -16380) then -- the bullet will never come back to the map.
-		ACE_RemoveBulletClient( Bullet, Index )
-
+	local WorldBounds = ACE.GetWorldBounds()
+	local WorldBoundsMax = WorldBounds.max
+	local WorldBoundsMin = WorldBounds.min
+	if setPos.x < WorldBoundsMin.x or setPos.x > WorldBoundsMax.x
+		or setPos.y < WorldBoundsMin.y or setPos.y > WorldBoundsMax.y
+		or setPos.z < WorldBoundsMin.z then
+		ACE.RemoveBulletClient( Bullet, Index )
 		return
 	end
-	if setPos.z < 16380 then
+	if setPos.z < WorldBoundsMax.z then
 		self:SetPos( setPos ) --Moving the effect to the calculated position
 		self:SetAngles( Bullet.SimFlight:Angle() )
 

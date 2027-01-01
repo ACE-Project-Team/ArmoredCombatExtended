@@ -105,11 +105,12 @@ missile is launched; changing the mode does not retrofit existing entities.
 | What | Command / where |
 |------|-----------------|
 | Lint (glualint) | CI `.github/workflows/glualint.yml`, config `.glualint.json` |
-| LuaJIT self-tests | `python tests/run_luajit_tests.py` |
 | Native GMod tests | GLuaTest specs in `lua/tests/ace/*.lua`, run in CI on a real server |
+| LuaJIT tests | `python tests/run_luajit_tests.py .` |
+| Python load checks | `python -m unittest discover -s tests/python -p 'test_*.py'` |
 
-Prefer adding a GLuaTest spec in `lua/tests/ace/` over a pure-Python test when demonstrating
-in-engine behavior.
+Tests only cover things a player would notice as broken; see [`tests/README.md`](tests/README.md)
+before adding one. Prefer a GLuaTest spec in `lua/tests/ace/`.
 
 ## AI-assisted Contributions
 

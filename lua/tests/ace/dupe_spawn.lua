@@ -1,83 +1,152 @@
-local FACTORIES = {
-	{ class = "acf_ammo", factory = "ACE.MakeAmmo" },
-	{ class = "acf_engine", factory = "ACE.MakeEngine" },
-	{ class = "acf_gearbox", factory = "ACE.MakeGearbox" },
-	{ class = "acf_fueltank", factory = "ACE.MakeFuelTank" },
-	{ class = "acf_gun", factory = "ACE.MakeGun" },
-	{ class = "acf_rack", factory = "ACE.MakeRack" },
-	{ class = "acf_explosive", factory = "ACE.MakeLegacyExplosive" },
-	{ class = "ace_explosive", factory = "ACE.MakeExplosive" },
-	{ class = "acf_missileradar", factory = "ACE.MakeMissileRadar" },
-	{ class = "acf_missile_to_rack", factory = "ACE.MakeMissileToRack" },
-}
+-- Spawning parts, building with them, and saving and pasting a vehicle as a dupe.
+--
+-- Parts are made the way the spawn menu and dupe pastes make them: through each class's dupe
+-- registration, from the fields saved dupes contain. Content is picked from the live
+-- registries, so adding, renaming or removing one gun or engine doesn't fail the suite.
 
-local function resolve(path)
-	local value = _G
-	for part in string.gmatch(path, "[^%.]+") do value = value[part] end
-	return value
+local Lib = include("tests/ace/lib/dupe.lua")
+
+local GEARS = { Gear1 = 0.1, Gear2 = 0.2, Gear3 = 0.3, Gear4 = 0.4, Gear5 = 0.5,
+	Gear6 = 0.6, Gear7 = 0.7, Gear8 = 0.8, Gear9 = 0.9, Gear0 = 0.5 }
+
+-- Saved fields for a spawn menu entry: its Id, plus defaults for anything else the class asks for.
+local function fieldsFor(Id)
+	local Fields = { Id = Id, SizeId = ACE.Weapons.FuelTanksSize[Id] and Id or Lib.fuelTankSize(),
+		FuelType = "Petrol", Shape = "Box" }
+	for Key, Value in pairs(GEARS) do Fields[Key] = Value end
+	return Fields
 end
 
-local SPAWNABLE = {
-	{ class = "acf_ammo", factory = "ACE.MakeAmmo", args = { "Shell75mm" } },
-	{ class = "acf_engine", factory = "ACE.MakeEngine", args = { "3.2-B4" } },
-	{ class = "acf_gearbox", factory = "ACE.MakeGearbox", args = { "1Gear-T-S", 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.5 } },
-	{ class = "acf_fueltank", factory = "ACE.MakeFuelTank", args = { "Tank_4x4x2", "Tank_4x4x2", "Petrol", "Box" } },
-}
-
-local function makeTestOwner()
-	local entityMeta = FindMetaTable("Entity")
-	-- Headless-only compatibility shims: native tests have no player/CPPI addon.
-	if entityMeta and not entityMeta.CPPISetOwner then
-		entityMeta.CPPISetOwner = function(self, owner) self._TestCPPIOwner = owner end
+local function findClass(Ents, Class)
+	for _, Ent in pairs(Ents) do
+		if IsValid(Ent) and Ent:GetClass() == Class then return Ent end
 	end
-	if entityMeta and not entityMeta.UniqueID then
-		entityMeta.UniqueID = function(self) return "ACE_HEADLESS_" .. self:EntIndex() end
-	end
-	local owner = ents.Create("prop_physics")
-	owner:SetModel("models/props_c17/oildrum001.mdl")
-	owner:SetPos(Vector(0, 0, 64))
-	owner:Spawn()
-	owner.CheckLimit = function() return true end
-	owner.AddCount = function() end
-	owner.AddCleanup = function() end
-	return owner
 end
 
 return {
-	groupName = "ACE dupe registration and spawn smoke tests",
+	groupName = "ACE spawning, dupes and running parts",
+	beforeEach = Lib.setUp,
+	afterEach = Lib.tearDown,
 	cases = {
 		{
-			name = "registers namespace-backed duplicator factories",
-			func = function()
-				for _, spec in ipairs(FACTORIES) do
-					local registered = duplicator.FindEntityClass(spec.class)
-					expect(registered).to.exist()
-					expect(registered.Func).to.equal(resolve(spec.factory))
-					expect(registered.Func).to.beA("function")
+			name = "everything in the spawn menu spawns without errors",
+			func = function(State)
+				local Mark = Lib.errorMark()
+				local Seen, Failed, Spawned = {}, {}, {}
+
+				for _, Registry in pairs(ACE.Weapons) do
+					for Id, Def in pairs(Registry) do
+						local Class = istable(Def) and Def.ent
+						local Registered = Class and duplicator.FindEntityClass(Class)
+						local Key = tostring(Class) .. ":" .. tostring(Id)
+						if Registered and Lib.contains(Registered.Args, "Id") and not Seen[Key] then
+							Seen[Key] = true
+							local Ok, Ent = pcall(Lib.paste, State, Class, fieldsFor(Id))
+							if Ok and IsValid(Ent) then
+								Spawned[Class] = true
+								Ent:Remove()
+							else
+								Failed[#Failed + 1] = Key .. (Ok and "" or (" (" .. tostring(Ent) .. ")"))
+							end
+						end
+					end
 				end
-			end
+
+				expect(table.concat(Failed, ", ")).to.equal("")
+				expect(Lib.errorsSince(Mark)).to.equal("")
+				-- So an empty spawn menu can't pass by spawning nothing
+				for _, Class in ipairs({ "acf_gun", "acf_ammo", "acf_rack", "acf_engine", "acf_gearbox", "acf_fueltank" }) do
+					expect(Spawned[Class]).to.beTrue()
+				end
+			end,
 		},
 		{
-			name = "spawns representative dupe entity classes",
-			func = function()
-				local owner = makeTestOwner()
-				for index, spec in ipairs(SPAWNABLE) do
-					local factory = _G
-					for part in string.gmatch(spec.factory, "[^%.]+") do factory = factory[part] end
-					local ent = factory(owner, Vector(index * 16, 0, 64), Angle(0, 0, 0), unpack(spec.args))
-					expect(IsValid(ent)).to.equal(true)
-					if IsValid(ent) then ent:Remove() end
-				end
-				owner:Remove()
-			end
+			name = "an engine linked to fuel turns on",
+			func = function(State)
+				local Tank = Lib.tank(State, Vector(0, 0, 200))
+				Tank.Fuel:TriggerInput("Active", 1)
+				Tank.Engine:TriggerInput("Active", 1)
+				expect(Tank.Engine.Active).to.beTrue()
+			end,
 		},
 		{
-			name = "keeps pipeline-specific global factories available",
-			func = function()
-				for _, spec in ipairs(FACTORIES) do
-					expect(resolve(spec.factory)).to.beA("function")
+			name = "a rack loads a missile from linked ammo",
+			func = function(State)
+				local Tank = Lib.tank(State, Vector(0, 0, 200))
+				expect(Tank.Rack).to.exist()
+				Tank.Rack:Reload()
+				expect(Tank.Rack.Outputs["Shots Left"].Value).to.beGreaterThan(0)
+			end,
+		},
+		{
+			name = "a resized gun takes matching ammo and keeps its size through a dupe",
+			func = function(State)
+				local Gun = Lib.paste(State, "acf_gun", {
+					Id = "120mmC", CaliberMM = 140, BoreLength = 55, Pos = Vector(0, 0, 200),
+				})
+				local Ammo = Lib.paste(State, "acf_ammo", {
+					Id = "125:25:25", RoundId = "120mmC@140", RoundType = "AP",
+					RoundPropellant = 40, RoundProjectile = 60, Pos = Vector(0, 100, 200),
+				})
+				expect(IsValid(Gun) and IsValid(Ammo)).to.beTrue()
+				local Linked = Gun:Link(Ammo)
+				expect(Linked).to.beTrue()
+
+				local Dupe = duplicator.Copy(Gun)
+				local Pasted = duplicator.Paste(State.Owner, Dupe.Entities, Dupe.Constraints)
+				for _, Ent in pairs(Pasted) do State.Entities[#State.Entities + 1] = Ent end
+
+				local Copy = findClass(Pasted, "acf_gun")
+				expect(IsValid(Copy)).to.beTrue()
+				expect(Copy.CaliberMM).to.equal(Gun.CaliberMM)
+				expect(Copy.BoreLength).to.equal(Gun.BoreLength)
+			end,
+		},
+		{
+			name = "a tank saved and pasted as a dupe still drives, reloads and fires",
+			async = true,
+			timeout = 60,
+			func = function(State)
+				local Origin = Lib.openSpace(400) or Vector(0, 0, 200)
+				local Tank = Lib.tank(State, Origin)
+				local Mark = Lib.errorMark()
+
+				local Dupe = duplicator.Copy(Tank.Hull)
+				for _, Ent in pairs(Tank) do Ent:Remove() end
+
+				local Pasted = duplicator.Paste(State.Owner, Dupe.Entities, Dupe.Constraints)
+				for _, Ent in pairs(Pasted) do
+					State.Entities[#State.Entities + 1] = Ent
+					Lib.freeze(Ent)
 				end
-			end
-		}
-	}
+
+				local Engine, Fuel = findClass(Pasted, "acf_engine"), findClass(Pasted, "acf_fueltank")
+				local Gun, Rack = findClass(Pasted, "acf_gun"), findClass(Pasted, "acf_rack")
+				expect(IsValid(Engine) and IsValid(Fuel) and IsValid(Gun) and IsValid(Rack)).to.beTrue()
+
+				Fuel:TriggerInput("Active", 1)
+				Engine:TriggerInput("Active", 1)
+				expect(Engine.Active).to.beTrue()
+
+				Rack:Reload()
+				expect(Rack.Outputs["Shots Left"].Value).to.beGreaterThan(0)
+
+				-- The pasted gun still has its ammo: it loads and fires a shell
+				local Fired, Finished = false, false
+				local Deadline = CurTime() + 50
+				Lib.hook(State, "ACE_OnBulletCreation", function() Fired = true end)
+				Lib.hook(State, "Think", function()
+					if Finished then return end
+					if Fired or CurTime() > Deadline then
+						Finished = true
+						if IsValid(Gun) then Gun:TriggerInput("Fire", 0) end
+						if not Fired then return fail("the pasted gun never fired") end
+						expect(Lib.errorsSince(Mark)).to.equal("")
+						return done()
+					end
+					if IsValid(Gun) then Gun:TriggerInput("Fire", 1) end
+				end)
+			end,
+		},
+	},
 }

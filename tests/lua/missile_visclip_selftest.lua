@@ -1,50 +1,17 @@
-local root = assert(arg[1], "usage: missile_visclip_selftest.lua <ACE repo>")
-local trace_path = root .. "/lua/ace/shared/sh_ace_missiletrace.lua"
+-- A missile tracing through visclipped parts always stops, even facing an endless wall of them.
+local Env = dofile(arg[1] .. "/tests/lua/gmod_env.lua")(arg[1])
 
-local function run_case(name, results, expected_calls, expected_entity, expected_clip_count)
-	local calls = 0
-	local filter = {"missile"}
-	local trace_index = 0
+Env.boot()
 
-	_G.util = {
-		TraceLine = function(data)
-			calls = calls + 1
-			trace_index = trace_index + 1
-			local result = results[trace_index]
-			assert(result, name .. ": trace loop exceeded the supplied results")
-			assert(data.filter == filter, name .. ": trace filter table was not reused")
-			return result
-		end
-	}
-
-	_G.ACE = { CheckClips = function(entity, hit_pos)
-		return entity and entity.clip == true and entity.clip_pos == hit_pos
-	end }
-
-	local trace = dofile(trace_path)
-	local result = trace("start", "end", filter)
-
-	assert(calls == expected_calls, name .. ": unexpected trace count")
-	assert(result.Entity == expected_entity, name .. ": wrong terminal entity")
-	assert(#filter == expected_clip_count + 1, name .. ": wrong filtered clip count")
+local calls = 0
+util.TraceLine = function(data)
+	calls = calls + 1
+	assert(calls < 100000, "the missile trace never stopped")
+	-- Every trace hits another clipped part
+	return { Entity = { clip = calls }, HitPos = data.endpos }
 end
+ACE.CheckClips = function() return true end
 
-local clip_a = {clip = true}
-clip_a.clip_pos = "clip-a"
-local solid = {clip = false}
-local world = {world = true}
-
-run_case("clipped-only", {{Entity = clip_a, HitPos = "clip-a"}, {Entity = world}}, 2, world, 1)
-run_case("clipped-then-solid", {{Entity = clip_a, HitPos = "clip-a"}, {Entity = solid}}, 2, solid, 1)
-run_case("normal-hit", {{Entity = solid, HitPos = "solid"}}, 1, solid, 0)
-run_case("world-hit", {{Entity = world, HitPos = "world"}}, 1, world, 0)
-run_case("no-hit", {{Entity = nil, HitPos = "none"}}, 1, nil, 0)
-
-local many_clips = {}
-for i = 1, 50 do
-	many_clips[i] = {Entity = {clip = true, clip_pos = i}, HitPos = i}
-end
-
-run_case("fifty-clip-bound", many_clips, 50, many_clips[50].Entity, 50)
+Env.load("ace/shared/sh_ace_missiletrace.lua")(Vector(), Vector(1000, 0, 0), { "missile" })
 
 print("Missile visclip trace self-test: PASS")

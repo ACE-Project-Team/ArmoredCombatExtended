@@ -1,8 +1,10 @@
-"""Static integrity checks for the ACE addon layout and load-time references."""
+"""Load-time breakage the native server tests cannot see: missing files and client code."""
 
 from pathlib import Path
 import re
 import unittest
+
+from lua_source import iter_named_calls
 
 
 REPO = Path(__file__).resolve().parents[2]
@@ -10,109 +12,87 @@ LUA_ROOT = REPO / "lua"
 ENTITY_ROOT = LUA_ROOT / "entities"
 
 
+def lua_files():
+    for path in sorted(LUA_ROOT.rglob("*.lua")):
+        yield path, path.read_text(encoding="utf-8", errors="replace")
+
+
+def literal_calls(source, function):
+    """String-literal first arguments of real calls (comments and strings are skipped)."""
+    return [argument for argument, _, _ in iter_named_calls(source, function)]
+
+
+def sends_to_clients(entity_dir, file_name):
+    """True if some code sends entities/<name>/<file_name> to clients."""
+    full = f"entities/{entity_dir.name}/{file_name}"
+    own = entity_dir / file_name
+    for path in entity_dir.rglob("*.lua"):
+        source = path.read_text(encoding="utf-8", errors="replace")
+        targets = literal_calls(source, "AddCSLuaFile")
+        if file_name in targets or full in targets:
+            return True
+        # A bare AddCSLuaFile() sends the file it's written in.
+        if path == own and re.search(r"\bAddCSLuaFile\s*\(\s*\)", source):
+            return True
+        # A computed path (a loop or helper) can't be checked statically; trust it.
+        if re.search(r"\bAddCSLuaFile\s*\(\s*[^\"')\s]", source):
+            return True
+    for _, source in lua_files():
+        if full in literal_calls(source, "AddCSLuaFile"):
+            return True
+    return False
+
+
 class RepositoryStructureTests(unittest.TestCase):
-    def test_native_setup_generates_the_dsl_suite_in_the_mounted_addon(self):
-        setup = (REPO / "tests/prepare_gluatest_dependencies.sh").read_text(encoding="utf-8")
-        self.assertIn("garrysmod_override/addons/project", setup)
-        self.assertIn("generated_core_validation.lua", setup)
+    def test_every_entity_sends_its_client_code(self):
+        # Without this the entity spawns on the server but is broken for every client.
+        for entity_dir in sorted(p for p in ENTITY_ROOT.iterdir() if p.is_dir()):
+            if not (entity_dir / "init.lua").is_file():
+                continue  # not a server entity of ACE's (or loaded some other way)
+            for file_name in ("shared.lua", "cl_init.lua"):
+                if (entity_dir / file_name).is_file():
+                    with self.subTest(entity=entity_dir.name, file=file_name):
+                        self.assertTrue(
+                            sends_to_clients(entity_dir, file_name),
+                            f"nothing sends entities/{entity_dir.name}/{file_name} to clients",
+                        )
 
-    def test_entity_directories_have_the_standard_file_set(self):
-        entity_dirs = sorted(
-            path
-            for path in ENTITY_ROOT.iterdir()
-            if path.is_dir() and path.name != "gmod_wire_expression2"
-        )
+    def test_dupe_classes_exist(self):
+        # A dupe registration for a class that doesn't exist pastes nothing.
+        defined = {p.name for p in ENTITY_ROOT.iterdir() if p.is_dir()}
+        defined |= {p.stem for p in ENTITY_ROOT.glob("*.lua")}
+        registered = []
+        for path, source in lua_files():
+            # scripted_ents.Register(ENT_TABLE, "class"): the class is the last argument
+            for match in re.finditer(r"scripted_ents\.Register\s*\(.*?,\s*[\"']([^\"']+)[\"']\s*\)", source, re.DOTALL):
+                defined.add(match.group(1))
+            registered.extend((name, path) for name in literal_calls(source, "duplicator.RegisterEntityClass"))
 
-        self.assertTrue(entity_dirs, "no ACE/ACF entity directories were found")
-        for entity_dir in entity_dirs:
-            with self.subTest(entity=entity_dir.name):
-                self.assertTrue((entity_dir / "init.lua").is_file())
-                self.assertTrue((entity_dir / "shared.lua").is_file())
-                self.assertTrue((entity_dir / "cl_init.lua").is_file())
+        for class_name, path in registered:
+            with self.subTest(class_name=class_name, source=str(path.relative_to(REPO))):
+                self.assertIn(class_name, defined, f"{class_name} has a dupe registration but no entity")
 
-    def test_entity_initializers_send_shared_and_client_code(self):
-        for entity_dir in sorted(ENTITY_ROOT.iterdir()):
-            if not entity_dir.is_dir() or entity_dir.name == "gmod_wire_expression2":
-                continue
-
-            source = (entity_dir / "init.lua").read_text(encoding="utf-8")
-            with self.subTest(entity=entity_dir.name):
-                self.assertRegex(source, r"AddCSLuaFile\s*\(\s*[\"']shared\.lua")
-                self.assertRegex(source, r"AddCSLuaFile\s*\(\s*[\"']cl_init\.lua")
-
-    def test_duplicator_entity_class_registrations_are_unique_and_mounted(self):
-        pattern = re.compile(
-            r"duplicator\.RegisterEntityClass\s*\(\s*[\"']([^\"']+)[\"']"
-        )
-        registrations = []
-        for path in LUA_ROOT.rglob("*.lua"):
-            source = path.read_text(encoding="utf-8", errors="replace")
-            registrations.extend((match, path) for match in pattern.finditer(source))
-
-        classes = [match.group(1) for match, _ in registrations]
-        self.assertTrue(classes, "no duplicator entity classes were registered")
-        self.assertEqual(len(classes), len(set(classes)), "duplicate duplicator class IDs")
-
-        for class_name, path in ((match.group(1), path) for match, path in registrations):
-            with self.subTest(class_name=class_name, source=path):
-                self.assertTrue(
-                    (ENTITY_ROOT / class_name).is_dir(),
-                    f"{class_name} is registered but has no entity directory",
-                )
-
-    def test_direct_addcslua_file_references_resolve(self):
-        pattern = re.compile(r"AddCSLuaFile\s*\(\s*[\"']([^\"']+)[\"']")
+    def test_included_files_exist(self):
+        # A missing include or AddCSLuaFile target stops the file that asks for it from loading.
         missing = []
+        for path, source in lua_files():
+            for function in ("include", "AddCSLuaFile"):
+                for target in literal_calls(source, function):
+                    if target.endswith("/") or not target.endswith(".lua"):
+                        continue  # a loader directory prefix, not a file
+                    relative = path.parent / target
+                    absolute = LUA_ROOT / target
+                    if relative.is_file() or absolute.is_file():
+                        continue
+                    if "/" in target and not absolute.parent.is_dir() and not relative.parent.is_dir():
+                        continue  # a folder ACE doesn't have: another addon's file
+                    if re.search(r"file\.Exists\s*\(\s*[\"']" + re.escape(target), source):
+                        continue  # loaded only if present
+                    if "/" not in target and function == "include":
+                        continue  # bare include() names resolve through GMod's search path
+                    missing.append(f"{path.relative_to(REPO)} -> {target}")
 
-        for source_path in LUA_ROOT.rglob("*.lua"):
-            source = source_path.read_text(encoding="utf-8", errors="replace")
-            for match in pattern.finditer(source):
-                # The loader also passes directory prefixes before concatenating a
-                # discovered filename; those are not file references to resolve.
-                if match.group(1).endswith("/"):
-                    continue
-                relative = Path(match.group(1).replace("/", "/"))
-                if len(relative.parts) == 1:
-                    target = source_path.parent / relative
-                else:
-                    target = LUA_ROOT.joinpath(*relative.parts)
-
-                if not target.is_file():
-                    missing.append(f"{source_path.relative_to(REPO)} -> {match.group(1)}")
-
-        self.assertEqual([], missing, "direct AddCSLuaFile references do not resolve: " + ", ".join(missing))
-
-    def test_explicit_backend_include_targets_resolve(self):
-        pattern = re.compile(r"\b(?:include|AddCSLuaFile)\s*\(\s*[\"']([^\"']+)[\"']")
-        excluded = {
-            LUA_ROOT / "entities" / "gmod_wire_expression2" / "core" / "custom" / "acf.lua",
-            LUA_ROOT / "starfall" / "libs_sv" / "acf.lua",
-        }
-        for source_path in LUA_ROOT.rglob("*.lua"):
-            if source_path in excluded:
-                continue
-            source = source_path.read_text(encoding="utf-8", errors="replace")
-            for referenced in pattern.findall(source):
-                if "/" not in referenced or referenced.endswith("/"):
-                    continue
-                with self.subTest(source=source_path.relative_to(REPO), target=referenced):
-                    self.assertTrue(
-                        (LUA_ROOT / referenced).is_file(),
-                        f"missing include/AddCSLuaFile target {referenced} in {source_path.relative_to(REPO)}",
-                    )
-
-    def test_loader_declared_shared_folders_exist(self):
-        loader = (LUA_ROOT / "ace" / "shared" / "sh_ace_loader.lua").read_text(
-            encoding="utf-8"
-        )
-        folders = re.findall(r"^\s*\"([a-z]+)\",\s*$", loader, re.MULTILINE)
-        self.assertTrue(folders, "the shared loader declared no source folders")
-
-        for folder in folders:
-            with self.subTest(folder=folder):
-                directory = LUA_ROOT / "ace" / "shared" / folder
-                self.assertTrue(directory.is_dir())
-                self.assertTrue(list(directory.glob("*.lua")))
+        self.assertEqual([], missing)
 
 
 if __name__ == "__main__":

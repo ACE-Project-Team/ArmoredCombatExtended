@@ -1,77 +1,48 @@
-local canaryGroupName = "ACE GLuaTest discovery canary"
-local canaryCaseName = "discovers and executes the native ACE suite"
-local dslGroupName = "ACE interpreted core validation"
+-- Two checks over the whole native run, so green always means the game held up:
+-- every ACE test file ran (GLuaTest passes when it finds nothing to run), and no server Lua
+-- error happened while the tests were running, whichever test or addon it came from.
 
-hook.Add("GLuaTest_Finished", "ACE_NativeSuiteGuard", function(testGroups, results)
-	local caseCount = 0
-	local canaryPassed = false
-	local failures = {}
-	local expectedCases = ACE_GLuaTestExpectedCases
-	local observedCases = {}
+local Running = false
+local Errors = {}
 
-	for _, group in ipairs(testGroups or {}) do
-		caseCount = caseCount + #(group.cases or {})
-		if group.groupName == canaryGroupName then
-			for _, result in ipairs(results or {}) do
-				if result.testGroup == group
-					and result.case
-					and result.case.name == canaryCaseName
-					and result.success == true then
-					canaryPassed = true
-				end
-			end
-		end
-	end
+hook.Add("GLuaTest_StartedTestRun", "ACE_NativeSuiteGuard", function()
+	Running = true
+end)
 
+hook.Add("OnLuaError", "ACE_NativeSuiteGuard", function(Message)
+	if Running then Errors[#Errors + 1] = tostring(Message) end
+end)
+
+hook.Add("GLuaTest_Finished", "ACE_NativeSuiteGuard", function(_, results)
+	Running = false
+	local ran = {}
 	for _, result in ipairs(results or {}) do
-		local caseName = result.case and result.case.name
-		if caseName and result.testGroup and result.testGroup.groupName == dslGroupName then
-			local observed = observedCases[caseName] or {
-				count = 0,
-				passed = false,
-			}
-
-			observed.count = observed.count + 1
-			observed.passed = observed.passed or result.success == true
-			observedCases[caseName] = observed
+		local group = result.testGroup
+		if group and group.project == "ace" then
+			ran[group.fileName] = true
 		end
 	end
 
-	if caseCount == 0 or not canaryPassed then
-		failures[#failures + 1] = {
-			reason = "ACE native GLuaTest discovery guard did not observe the canary",
-		}
+	local failures = {}
+	for _, fileName in ipairs(file.Find("tests/ace/*.lua", "LUA")) do
+		if not ran[fileName] then
+			failures[#failures + 1] = { reason = "ACE test file never ran: " .. fileName }
+		end
 	end
 
-	if not istable(expectedCases) or not next(expectedCases) then
-		failures[#failures + 1] = {
-			reason = "ACE DSL suite did not declare any expected cases",
-		}
-	else
-		for scenarioID, caseName in pairs(expectedCases) do
-			local observed = observedCases[caseName]
+	if #failures == 0 and not next(ran) then
+		failures[1] = { reason = "no ACE test files were found" }
+	end
 
-			if not observed then
-				failures[#failures + 1] = {
-					reason = "ACE DSL case was not executed",
-					scenario_id = scenarioID,
-				}
-			elseif observed.count ~= 1 then
-				failures[#failures + 1] = {
-					reason = "ACE DSL case executed more than once",
-					scenario_id = scenarioID,
-					observed_count = observed.count,
-				}
-			elseif not observed.passed then
-				failures[#failures + 1] = {
-					reason = "ACE DSL case did not pass",
-					scenario_id = scenarioID,
-				}
-			end
-		end
+	for _, message in ipairs(Errors) do
+		failures[#failures + 1] = { reason = "Lua error during the ACE tests: " .. message }
 	end
 
 	if #failures > 0 then
-		file.Write("gluatest_failures.json", util.TableToJSON(failures))
+		local existing = util.JSONToTable(file.Read("gluatest_failures.json", "DATA") or "") or {}
+		for _, failure in ipairs(failures) do
+			existing[#existing + 1] = failure
+		end
+		file.Write("gluatest_failures.json", util.TableToJSON(existing))
 	end
 end)

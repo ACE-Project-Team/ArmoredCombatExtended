@@ -2,17 +2,16 @@
 -- path per line. Only parseability is verified, never semantics: files are
 -- loadstring-compiled, not executed.
 --
--- GLua's `continue` keyword is normalized to a no-op because it is pervasive
--- in existing ACE code and luajit cannot parse it. Every other GLua-ism
--- (!=, &&, unary !) is left alone on purpose: the CFC style guide forbids
--- them, so a file that needs more than `continue` to parse deserves to fail.
+-- GMod's own Lua syntax (continue, !=, &&) is accepted, because it runs fine in game;
+-- style is glualint's job.
 --
 -- Exit code is the failure count, capped at 100.
 
+local Env = dofile("tests/lua/gmod_env.lua")(".")
+
 local function parseable(src, name)
-	src = src:gsub("\r\n", "\n")
-	src = src:gsub("(%f[%a]continue%f[%A])", "_ = nil")
-	return loadstring(src, name)
+	local text = src:gsub("\r\n", "\n")
+	return loadstring(Env.translate(text), name)
 end
 
 local failures = 0

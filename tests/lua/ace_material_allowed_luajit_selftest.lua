@@ -1,31 +1,18 @@
--- Offline check for ACE.IsMaterialAllowed: existence, hidden flag and the ACE.Year limit.
-local repo = assert(arg[1], "usage: luajit ace_material_allowed_luajit_selftest.lua <ace-repo>")
+-- Hidden materials, unknown materials and materials newer than the server's year are refused.
+local Env = dofile(arg[1] .. "/tests/lua/gmod_env.lua")(arg[1])
 
-ACE = {
-	Year = 2023,
-	ArmorTypes = {
-		RHA     = {},
-		Cer     = { year = 1955 },
-		Aramid  = { year = 1971, hidden = true },
-		Future  = { year = 2100 },
-	},
-}
+Env.boot()
 
-local source = assert(io.open(repo .. "/lua/ace/shared/sh_ace_functions.lua", "rb")):read("*a"):gsub("\r\n", "\n")
-local first = assert(source:find("function ACE.IsMaterialAllowed(", 1, true), "ACE.IsMaterialAllowed not found")
-local last = assert(source:find("\nend", first, true), "no end")
-assert(loadstring(source:sub(first, last + 4), "ACE.IsMaterialAllowed"))()
+assert(ACE.IsMaterialAllowed("RHA"), "RHA is refused")
+assert(not ACE.IsMaterialAllowed("__no_such_material__"), "an unknown material is allowed")
+assert(not ACE.IsMaterialAllowed(nil), "a missing material is allowed")
 
-assert(ACE.IsMaterialAllowed("RHA"), "plain material allowed")
-assert(ACE.IsMaterialAllowed("Cer"), "year-restricted material inside the limit")
-assert(not ACE.IsMaterialAllowed("Aramid"), "hidden material refused")
-assert(not ACE.IsMaterialAllowed("Foo"), "unknown material refused")
-assert(not ACE.IsMaterialAllowed("Future"), "material past ACE.Year refused")
-assert(not ACE.IsMaterialAllowed(nil), "nil refused")
-assert(not ACE.IsMaterialAllowed(3), "numeric legacy id refused")
-
-ACE.Year = 1950
-assert(not ACE.IsMaterialAllowed("Cer"), "ACE.Year below the material's year refuses it")
-assert(ACE.IsMaterialAllowed("RHA"), "year-less materials are unaffected by ACE.Year")
+ACE.Year = ACE.Year or 2023
+ACE.ArmorTypes.__TestHidden = { id = "__TestHidden", hidden = true }
+ACE.ArmorTypes.__TestFuture = { id = "__TestFuture", year = ACE.Year + 100 }
+ACE.ArmorTypes.__TestPast = { id = "__TestPast", year = ACE.Year - 100 }
+assert(not ACE.IsMaterialAllowed("__TestHidden"), "a hidden material is allowed")
+assert(not ACE.IsMaterialAllowed("__TestFuture"), "a material newer than the server's year is allowed")
+assert(ACE.IsMaterialAllowed("__TestPast"), "a material older than the server's year is refused")
 
 print("ACE.IsMaterialAllowed self-test passed")

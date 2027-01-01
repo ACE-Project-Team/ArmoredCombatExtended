@@ -89,7 +89,8 @@ return {
 					RoundPropellant = 40, RoundProjectile = 60, Pos = Vector(0, 100, 200),
 				})
 				expect(IsValid(Gun) and IsValid(Ammo)).to.beTrue()
-				expect((Gun:Link(Ammo))).to.beTrue()
+				local Linked = Gun:Link(Ammo)
+				expect(Linked).to.beTrue()
 
 				local Dupe = duplicator.Copy(Gun)
 				local Pasted = duplicator.Paste(State.Owner, Dupe.Entities, Dupe.Constraints)

@@ -10,7 +10,8 @@
 local Env = dofile("tests/lua/gmod_env.lua")(".")
 
 local function parseable(src, name)
-	return loadstring(Env.translate((src:gsub("\r\n", "\n"))), name)
+	local text = src:gsub("\r\n", "\n")
+	return loadstring(Env.translate(text), name)
 end
 
 local failures = 0

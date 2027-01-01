@@ -345,7 +345,7 @@ end
 
 local function listing(directory)
 	local entries = {}
-	local pipe = io.popen('ls -1Ap "' .. Env.repo .. "/lua/" .. directory .. '" 2>/dev/null')
+	local pipe = io.popen("ls -1Ap \"" .. Env.repo .. "/lua/" .. directory .. "\" 2>/dev/null")
 	for name in pipe:lines() do entries[#entries + 1] = name end
 	pipe:close()
 	table.sort(entries)

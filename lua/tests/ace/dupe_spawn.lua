@@ -79,6 +79,29 @@ return {
 			end,
 		},
 		{
+			name = "a resized gun takes matching ammo and keeps its size through a dupe",
+			func = function(State)
+				local Gun = Lib.paste(State, "acf_gun", {
+					Id = "120mmC", CaliberMM = 140, BoreLength = 55, Pos = Vector(0, 0, 200),
+				})
+				local Ammo = Lib.paste(State, "acf_ammo", {
+					Id = "125:25:25", RoundId = "120mmC@140", RoundType = "AP",
+					RoundPropellant = 40, RoundProjectile = 60, Pos = Vector(0, 100, 200),
+				})
+				expect(IsValid(Gun) and IsValid(Ammo)).to.beTrue()
+				expect((Gun:Link(Ammo))).to.beTrue()
+
+				local Dupe = duplicator.Copy(Gun)
+				local Pasted = duplicator.Paste(State.Owner, Dupe.Entities, Dupe.Constraints)
+				for _, Ent in pairs(Pasted) do State.Entities[#State.Entities + 1] = Ent end
+
+				local Copy = findClass(Pasted, "acf_gun")
+				expect(IsValid(Copy)).to.beTrue()
+				expect(Copy.CaliberMM).to.equal(Gun.CaliberMM)
+				expect(Copy.BoreLength).to.equal(Gun.BoreLength)
+			end,
+		},
+		{
 			name = "a tank saved and pasted as a dupe still drives, reloads and fires",
 			async = true,
 			timeout = 60,

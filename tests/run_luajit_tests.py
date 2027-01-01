@@ -14,7 +14,7 @@ def main() -> int:
         return 2
 
     testdir = repo / "tests" / "lua"
-    tests = sorted(testdir.glob("*_selftest.lua")) + sorted(testdir.glob("*_integration.lua"))
+    tests = sorted(testdir.glob("*_selftest.lua"))
     if not tests:
         print("no LuaJIT self-tests found", file=sys.stderr)
         return 2

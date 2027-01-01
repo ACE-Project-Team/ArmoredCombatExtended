@@ -107,19 +107,14 @@ function Lib.missileLoadout()
 	}
 end
 
---- A cannon (preferring the 75mm) and an id for its ammo crate.
-function Lib.cannon()
-	local Gun = Lib.pick(ACE.Weapons.Guns, "75mmC", function(Def)
-		return Def.ent == "acf_gun" and Def.gunclass == "C"
-	end)
-	return Gun, Lib.pick(ACE.Weapons.Ammo, "Shell75mm")
-end
+-- The ids an old saved tank has for its cannon and ammo crate. Saved dupes never change, so
+-- these must keep working however guns are defined.
+Lib.CANNON, Lib.CANNON_CRATE = "75mmC", "Shell75mm"
 
 --- A small working tank at Origin, aimed along +X and welded into one contraption:
 -- hull, cannon with AP ammo, engine with fuel, and a missile rack with missile ammo.
 function Lib.tank(State, Origin)
 	local Parts = {}
-	local GunId, CrateId = Lib.cannon()
 	local EngineId = Lib.pick(ACE.Weapons.Engines, "0.8L-I2", function(Engine)
 		return Engine.fuel == "Petrol" or Engine.fuel == "Diesel" or Engine.fuel == "Multifuel"
 	end)
@@ -128,9 +123,9 @@ function Lib.tank(State, Origin)
 	local Loadout = Lib.missileLoadout()
 
 	Parts.Hull = Lib.prop(State, Origin - Vector(200, 0, 0))
-	Parts.Gun = Lib.paste(State, "acf_gun", { Id = GunId, Pos = Origin })
+	Parts.Gun = Lib.paste(State, "acf_gun", { Id = Lib.CANNON, Pos = Origin })
 	Parts.Ammo = Lib.paste(State, "acf_ammo", {
-		Id = CrateId, Pos = Origin - Vector(90, 0, 0), RoundId = GunId, RoundType = "AP",
+		Id = Lib.CANNON_CRATE, Pos = Origin - Vector(90, 0, 0), RoundId = Lib.CANNON, RoundType = "AP",
 		RoundPropellant = 99, RoundProjectile = 99,
 	})
 	Parts.Engine = Lib.paste(State, "acf_engine", { Id = EngineId, Pos = Origin - Vector(150, 60, 0) })

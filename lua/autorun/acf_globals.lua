@@ -149,25 +149,25 @@ ACE.LargeWorldElectricEfficiency = 0.85 -- real battery-to-wheel efficiency; sto
 --- Returns the drag divisor shells are simulated with.
 -- @return number Drag divisor for the active gameplay profile.
 function ACE.GetDragDiv()
-	if ACE.IsLargeWorldActive() then return ACE.LargeWorldDragDiv end
-	return ACE.DragDiv
+    if ACE.IsLargeWorldActive() then return ACE.LargeWorldDragDiv end
+    return ACE.DragDiv
 end
 
 --- Returns the fuel consumption multiplier engines are simulated with.
 -- @return number Fuel rate multiplier for the active gameplay profile.
 function ACE.GetFuelRate()
-	if ACE.IsLargeWorldActive() then return ACE.LargeWorldFuelRate end
-	return ACE.FuelRate
+    if ACE.IsLargeWorldActive() then return ACE.LargeWorldFuelRate end
+    return ACE.FuelRate
 end
 
 --- Returns the effective fuel-efficiency figure for an engine type.
 -- @param enginetype string Engine type key into ACE.Efficiency.
 -- @return number Brake specific fuel consumption in kg per kWh, or conversion efficiency for electrics.
 function ACE.GetEngineEfficiency(enginetype)
-	if enginetype == "Electric" and ACE.IsLargeWorldActive() then
-		return ACE.LargeWorldElectricEfficiency
-	end
-	return ACE.Efficiency[enginetype] or ACE.Efficiency.GenericPetrol
+    if enginetype == "Electric" and ACE.IsLargeWorldActive() then
+        return ACE.LargeWorldElectricEfficiency
+    end
+    return ACE.Efficiency[enginetype] or ACE.Efficiency.GenericPetrol
 end
 
 ACE.LargeWorldIRSTHeatRange = 3543300 -- 90 km in source units; fitted to the OLS-35 rear-aspect figure vs a non-afterburning fighter (manufacturer data). No aspect modeling exists in ACE, so the heat signature spread stands in for it.
@@ -175,8 +175,8 @@ ACE.LargeWorldIRSTHeatRange = 3543300 -- 90 km in source units; fitted to the OL
 --- Returns the IRST heat-attenuation range (zero-heat distance) in source units.
 -- @return number Heat range for the active gameplay profile.
 function ACE.GetIRSTHeatRange()
-	if ACE.IsLargeWorldActive() then return ACE.LargeWorldIRSTHeatRange end
-	return 94488 -- 39.37 * 2400
+    if ACE.IsLargeWorldActive() then return ACE.LargeWorldIRSTHeatRange end
+    return 94488 -- 39.37 * 2400
 end
 
 ACE.NormalizationFactor = 0.15                    -- at 0.1(10%) a round hitting a 70 degree plate will act as if its hitting a 63 degree plate, this only applies to capped and LRP ammunition.
